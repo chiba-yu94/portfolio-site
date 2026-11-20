@@ -28,7 +28,7 @@
         if (typeof value !== 'string') throw new Error('Invalid store URL');
         const target = new URL(value);
         const match = target.pathname.match(/\/id(\d+)\/?$/);
-        if (target.origin !== 'https://apps.apple.com' || target.username || target.password || target.hash || !match || !['6820027859', '6820943200', '6760961992', '6820426754'].includes(match[1])) throw new Error('Unapproved store URL');
+        if (target.origin !== 'https://apps.apple.com' || target.username || target.password || target.hash || !match || !['6820027859', '6820943200', '6760961992', '6820426754', '6820354098'].includes(match[1])) throw new Error('Unapproved store URL');
         const seen = new Set();
         target.searchParams.forEach((value, name) => {
           if (seen.has(name) || !['pt', 'ct', 'mt'].includes(name)) throw new Error('Unapproved campaign parameter');
