@@ -9,7 +9,7 @@ from measurement import load_settings, campaign_url, measurement_head, settings_
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = 'https://chiba-yu94.github.io/portfolio-site'
-CONTACT = 'yutchi.apps@gmail.com'
+CONTACT = 'support@yutchiapps.com'
 PRODUCTS = json.loads((ROOT / 'data/products.json').read_text())['products']
 SETTINGS = load_settings(ROOT, PRODUCTS)
 PAGES = []

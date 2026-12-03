@@ -19,7 +19,7 @@ from measurement import load_settings, campaign_url
 
 
 SITE_URL = "https://chiba-yu94.github.io/portfolio-site/"
-CONTACT = "yutchi.apps@gmail.com"
+CONTACT = "support@yutchiapps.com"
 LANGUAGES = ("ja", "en")
 LEGACY_ROUTES = ("support/", "privacy/", "matanenote/")
 STANDALONE_PAGES = {"itsutsuki/privacy/index.html"}
