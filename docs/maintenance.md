@@ -5,8 +5,9 @@
 Edit `data/products.json`, then run the generator and checker from the repository root:
 
 ```sh
-python3 scripts/build.py
+python3 scripts/build.py --legacy-redirects
 python3 scripts/check_site.py
+python3 scripts/check_cloudflare.py
 git diff --check
 ```
 
@@ -21,7 +22,7 @@ Do not edit generated `index.html` files as the source of a change; the next bui
 1. Confirm the app is publicly available on its actual App Store page and Apple's public lookup response. An accepted build, review submission, or approval email alone is insufficient.
 2. Verify its name, public version, supported devices and OS, regions, pricing and purchase model, capabilities, limitations, and privacy characteristics. Record the verification date and public source URLs in the catalog.
 3. Add a complete product object with a unique stable `id`, both language versions, regional store URLs and prices, and approved assets. Use the existing product records as the schema reference.
-4. Add the app's original support and privacy URLs. Keep URLs already embedded in released apps valid; changing this website does not change Apple metadata or an app binary.
+4. Add the app's canonical support and privacy URLs. Keep previously distributed URLs reachable through redirects where the site controls them.
 5. Build, run the checker, and visually review both language versions on desktop and mobile before publishing.
 
 Only verified released apps belong in the public catalog. The standalone Perchaps beta privacy policy at `/itsutsuki/privacy/` is maintained separately from the generated catalog. It stays outside the catalog sitemap and generated-page checks.
@@ -48,9 +49,9 @@ Changing a file without updating its recorded hash intentionally fails validatio
 
 ## Support and privacy policies
 
-The public support contact is `yutchi.apps@gmail.com`. A contact change should update the central catalog contact and generator constant together, then regenerate every language page. Mail links are normal `mailto:` links; there is no contact form, visitor account system, or backend. Optional website measurement is controlled separately through `data/measurement.json`, requires explicit activation approval and the [measurement review and validation procedure](measurement.md). Do not infer application analytics from this website setting.
+The public support contact comes from `data/products.json`. Regenerate both language versions after a contact change. Mail links are normal `mailto:` links; there is no contact form, visitor account system, or backend. Optional website measurement is controlled separately through `data/measurement.json`, requires explicit activation approval and the [measurement review and validation procedure](measurement.md). Do not infer application analytics from this website setting.
 
-Keep each product's existing support and privacy URL intact. Some policies live in separate public support repositories; a link from this site is not a replacement of those original documents. Coordinate any separate support-site contact change with that repository's deployment.
+Use the public `yutchiapps.com` support and privacy URLs in new links. Keep old URLs reachable, and review support metadata and in-app links separately.
 
 Preserve the original meaning, established date, provider identity, and product-specific data-handling statements of an existing policy. A support-address-only update should say that the contact changed, identify the change date, and leave the substantive clauses unchanged. Do not turn different apps' policies into a generic promise. Review both language versions against the original policy and keep translations labeled where appropriate.
 
@@ -62,7 +63,7 @@ The static checker covers:
 
 - Unique titles, HTML language, canonical URL, meta description, and reciprocal Japanese/English/default hreflang targets for every generated page.
 - One H1 and semantic main, unique anchors, image alt attributes and dimensions, and undistorted image aspect ratios.
-- Every local href, src, and srcset file and named anchor. Existing app-specific policy/support links on other project paths are treated as declared external destinations, not files in this site.
+- Every local href, src, and srcset file and named anchor, including app-specific policy and support links.
 - Valid JSON-LD, product metadata and regional offers matching the catalog, and no unverified aggregate rating or review markup.
 - Complete required catalog translations, released status, valid Apple URLs and verification sources, and exclusion of the unreleased product and unrelated brands.
 - Sitemap coverage, robots sitemap declaration, `.nojekyll`, asset-manifest hashes, and manifest coverage of rendered images.
@@ -73,8 +74,8 @@ After changing the generator, build twice and compare the generated output to co
 
 ## Publish and roll back
 
-GitHub Pages serves the repository root on `main`; the public project path is `/portfolio-site/`. Keep `.nojekyll` in place. Do not upload app source code or production builds. The website requires no environment secrets or server-side process.
+Cloudflare Workers serves `dist-cloudflare/` on `yutchiapps.com`. Build the reviewed `main` commit and verify it locally. Check `wrangler deploy --dry-run` before publishing through Wrangler. Verify that the public site loads its own assets and that the affected English and Japanese routes respond.
 
-Before merging a prepared change, require a clean static check, review the generated diff, and complete visual QA. After the authorized merge or push to `main`, check the GitHub Pages deployment result and the live default-language and English pages. Confirm that `/support/`, `/privacy/`, and `/matanenote/` still resolve and the new contact appears where intended.
+GitHub Pages deploys the repository root on `main`. Keep `.nojekyll` and the generated redirect files in place. After a route change, check the Pages deployment and open the old paths to verify that they reach the corresponding public URLs.
 
-For a faulty deployment, revert the specific website commit on `main` and let Pages redeploy. Preserve unrelated work and history; avoid force pushes or deleting legacy routes. Verify the restored live pages, then prepare the correction on a separate branch and repeat the checks. Site rollback does not roll back an app release, App Store metadata, or another support repository.
+For rollback, revert the affected commit and rebuild the desired Cloudflare version, or use the previous deployment in the existing Worker's dashboard. For a legacy redirect change, revert the affected commit on `main` and let GitHub Pages redeploy it.

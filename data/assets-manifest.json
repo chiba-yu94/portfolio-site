@@ -119,5 +119,47 @@
     "source_url": null,
     "provenance": "User-approved anonymous developer avatar, generated with image_gen on 2026-10-26; no real person or app icon depicted.",
     "sha256": "2c0ffc591dc9ad696e9d3f985e162575a45f79c6e121456c3d14326dff5706c4"
+  },
+  {
+    "path": "assets/icons/matanenote-pixel.png",
+    "source_url": null,
+    "provenance": "Original 64 × 64 MataneNote notebook and sprouting seed artwork from the iOS app icon, exported at 512 × 512.",
+    "sha256": "6db32087af047c56822aa28be76c997fda77b2aea1b90cd707e135e4f2bc8b83"
+  },
+  {
+    "path": "assets/screenshots/matanenote/preview-ja-02-list.jpg",
+    "source_url": null,
+    "provenance": "MataneNote upcoming pixel UI, ja iPhone 17 Pro Max Simulator, 2026-11-19. Shows fictional built-in samples.",
+    "sha256": "843a2f6df5881fab648910f3a55ae408b5d9d585a1afc479c668710583edd393"
+  },
+  {
+    "path": "assets/screenshots/matanenote/preview-ja-03-detail.jpg",
+    "source_url": null,
+    "provenance": "MataneNote upcoming pixel UI, ja iPhone 17 Pro Max Simulator, 2026-11-19. Shows fictional built-in samples.",
+    "sha256": "ecc6f387859c16614bd99b0281600262112b0b752c999fbbcfb3a074e150e454"
+  },
+  {
+    "path": "assets/screenshots/matanenote/preview-ja-01-welcome.jpg",
+    "source_url": null,
+    "provenance": "MataneNote upcoming pixel UI, ja iPhone 17 Pro Max Simulator, 2026-11-19. Shows fictional built-in samples.",
+    "sha256": "463efd32145d320304790c8d108af60df9f174a8ee9ddad0ee76739091b3c60a"
+  },
+  {
+    "path": "assets/screenshots/matanenote/preview-en-02-list.jpg",
+    "source_url": null,
+    "provenance": "MataneNote upcoming pixel UI, en iPhone 17 Pro Max Simulator, 2026-11-19. Shows fictional built-in samples.",
+    "sha256": "d36d9392b0a34352e48aef088aeb89f5f93700666a347eb8d50722a7ffa34c3d"
+  },
+  {
+    "path": "assets/screenshots/matanenote/preview-en-03-detail.jpg",
+    "source_url": null,
+    "provenance": "MataneNote upcoming pixel UI, en iPhone 17 Pro Max Simulator, 2026-11-19. Shows fictional built-in samples.",
+    "sha256": "d4276c450865ce9269ea075d77ce3b7dee445bc60bd13a04065f36e891f7257b"
+  },
+  {
+    "path": "assets/screenshots/matanenote/preview-en-01-welcome.jpg",
+    "source_url": null,
+    "provenance": "MataneNote upcoming pixel UI, en iPhone 17 Pro Max Simulator, 2026-11-19. Shows fictional built-in samples.",
+    "sha256": "6afb9491dd6bf82d02d68372fa84cb0cac29d18f1f8b2cad34daacb5086aad7b"
   }
 ]

@@ -10,9 +10,9 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'analytics.js'), 'utf8');
 const ID = 'G-TESTONLY01';
-const KEY = 'yutchi-apps:/portfolio-site/:analytics-consent';
-const ORIGIN = 'https://chiba-yu94.github.io';
-const CANONICAL = `${ORIGIN}/portfolio-site/apps/csv-preflight/`;
+const KEY = 'yutchi-apps:/:analytics-consent';
+const ORIGIN = 'https://yutchiapps.com';
+const CANONICAL = `${ORIGIN}/apps/csv-preflight/`;
 const STORE = 'https://apps.apple.com/us/app/csv-preflight/id6820027859';
 const preference = (choice, extra = {}) => JSON.stringify({
   choice, version: 1, expires_at: Date.now() + 86400000, ...extra,
@@ -139,7 +139,7 @@ function fixture(options = {}) {
     removeItem: key => storage.delete(key),
   };
   const sandbox = {
-    document, location, localStorage, URL, Date, JSON, console,
+    document, location, localStorage, URL, URLSearchParams, Date, JSON, console,
     navigator: { language: 'en', sendBeacon: url => { network.push({ kind: 'beacon', src: url }); return true; } },
     addEventListener: (type, fn) => events.set(type, [...(events.get(type) || []), fn]),
     fetch: url => { network.push({ kind: 'fetch', src: url }); throw new Error('mock network forbidden'); },
@@ -198,9 +198,9 @@ function privacyQueueOnly(commands) {
   assert.equal(defaults.page_location, CANONICAL);
   assert.equal(defaults.page_referrer, 'https://example.org');
   assert.equal(defaults.send_page_view, false);
-  assert.equal(defaults.cookie_prefix, 'yutchi_portfolio');
+  assert.equal(defaults.cookie_prefix, 'yutchi_apps');
   assert.equal(defaults.cookie_domain, 'none');
-  assert.equal(defaults.cookie_path, '/portfolio-site/');
+  assert.equal(defaults.cookie_path, '/');
   for (const field of ['allow_google_signals', 'allow_ad_personalization_signals', 'url_passthrough']) assert.equal(defaults[field], false);
   assert.equal(defaults.ads_data_redaction, true);
 }
@@ -241,8 +241,8 @@ test('accept loads once and emits one page-view config, including duplicate inpu
 
 test('withdrawal disables before reload, cleans only owned cookies, and sends no denied pings', () => {
   const env = fixture({ cookies: {
-    yutchi_portfolio_ga: 'own', yutchi_portfolio_ga_TEST: 'own',
-    _ga: 'other-property', yutchi_portfolio_garbage: 'unrelated', session: 'unrelated',
+    yutchi_apps_ga: 'own', yutchi_apps_ga_TEST: 'own',
+    _ga: 'other-property', yutchi_apps_garbage: 'unrelated', session: 'unrelated',
   } });
   env.action('accept');
   env.load();
@@ -254,10 +254,10 @@ test('withdrawal disables before reload, cleans only owned cookies, and sends no
   assert.equal(env.reloads[0].disabled, true);
   assert.equal(env.commands().length, before, 'withdrawal must not call gtag');
   assert.equal(env.network.length, 1, 'withdrawal must not request another resource');
-  assert.deepEqual([...new Set(env.writes.map(value => value.split('=')[0]))].sort(), ['yutchi_portfolio_ga', 'yutchi_portfolio_ga_TEST']);
-  assert.ok(env.writes.every(value => value.includes('Max-Age=0') && value.includes('Path=/portfolio-site/') && !/domain=/i.test(value)));
+  assert.deepEqual([...new Set(env.writes.map(value => value.split('=')[0]))].sort(), ['yutchi_apps_ga', 'yutchi_apps_ga_TEST']);
+  assert.ok(env.writes.every(value => value.includes('Max-Age=0') && value.includes('Path=/;') && !/domain=/i.test(value)));
   assert.equal(env.cookies.get('_ga'), 'other-property');
-  assert.equal(env.cookies.get('yutchi_portfolio_garbage'), 'unrelated');
+  assert.equal(env.cookies.get('yutchi_apps_garbage'), 'unrelated');
   assert.equal(env.cookies.get('session'), 'unrelated');
 });
 
@@ -336,20 +336,27 @@ test('disabled, unreviewed settings, malformed config, missing ID and unapproved
     { config: { enabled: false } }, { config: { account_settings_reviewed: false } }, { noConfig: true }, { configText: '{bad-json' },
     { config: { measurement_id: '' } }, { config: { measurement_id: 'G-XXXXXXXXXX' } },
     { config: { measurement_id: 'G-0000000000' } },
-    { config: { canonical_url: 'https://example.org/portfolio-site/' } },
-    { config: { canonical_url: `${ORIGIN}/portfolio-site/different-page/` } },
+    { config: { canonical_url: 'https://example.org/' } },
+    { config: { canonical_url: `${ORIGIN}/different-page/` } },
     { config: { consent_version: 0 } }, { config: { language: 'other' } },
     { config: { allowed_hashes: null } }, { config: { app_store_urls: null } },
     { config: { app_store_urls: [STORE + '?email=private@example.org'] } },
     { config: { app_store_urls: ['https://apps.apple.com/us/app/unknown/id1234567890'] } },
-    { href: 'https://example.org/portfolio-site/' },
+    { href: 'https://example.org/' },
     { href: `${ORIGIN}/some-other-site/` },
-    { href: `${ORIGIN}/portfolio-site-imitation/` },
+    { href: 'https://chiba-yu94.github.io/portfolio-site/apps/csv-preflight/' },
+    { href: 'http://127.0.0.1:8000/apps/csv-preflight/' },
+    { href: 'https://www.yutchiapps.com/apps/csv-preflight/' },
   ]) noCollection(fixture({ stored: preference('accepted'), ...options }));
 });
 
-test('query strings and unknown fragments fail closed; only declared static fragments are allowed', () => {
-  for (const suffix of ['?email=private@example.org', '?utm_source=anything', '#private-fragment', '#faq?email=private@example.org']) {
+test('only supported campaign labels and declared fragments allow measurement', () => {
+  for (const suffix of [
+    '?email=private@example.org', '?utm_source=public&email=private@example.org', '?utm_custom=public',
+    '?utm_source=private%40example.org', '?utm_campaign=https%3A%2F%2Fexample.org',
+    '?utm_source=one&utm_source=two', '?utm_source=', '?utm_source=one%0A', '?utm_source=%FF',
+    '#private-fragment', '#faq?email=private@example.org',
+  ]) {
     const env = fixture({ stored: preference('accepted'), href: CANONICAL + suffix });
     noCollection(env);
   }
@@ -370,6 +377,20 @@ test('query strings and unknown fragments fail closed; only declared static frag
   privacyQueueOnly(race.commands());
   assert.equal(measurementCommands(race).length, 0, 'URL changed during load cannot initialize measurement');
   assert.equal(race.context[`ga-disable-${ID}`], true);
+});
+
+test('approved UTM values survive consent and are sent with the canonical page URL only', () => {
+  const campaign = new URLSearchParams({utm_source: 'newsletter', utm_medium: 'email', utm_campaign: '冬の案内',
+    utm_term: 'quick start', utm_content: 'hero-callout', utm_id: '2026-12', utm_source_platform: 'website'});
+  const env = fixture({href: CANONICAL + 'index.html?' + campaign + '#faq'});
+  noCollection(env);
+  env.action('accept');
+  env.load();
+  const commands = env.commands();
+  const expected = CANONICAL + '?' + campaign;
+  assert.equal(commands.find(command => command[0] === 'set')[1].page_location, expected);
+  assert.equal(commands.find(command => command[0] === 'config')[2].page_location, expected);
+  assert.equal(commands.filter(command => command[0] === 'config').length, 1);
 });
 
 test('only a fully allowlisted App Store URL emits one minimal click event after loaded consent', () => {

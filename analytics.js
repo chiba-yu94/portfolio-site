@@ -1,17 +1,21 @@
 /* Basic consent: no Google tag or measurement commands before a saved opt-in. */
 (() => {
   'use strict';
-  const ORIGIN = 'https://chiba-yu94.github.io';
-  const SCOPE = '/portfolio-site/';
-  const KEY = 'yutchi-apps:/portfolio-site/:analytics-consent';
-  const COOKIE_PREFIX = 'yutchi_portfolio';
+  const ORIGIN = 'https://yutchiapps.com';
+  const SCOPE = '/';
+  const KEY = 'yutchi-apps:/:analytics-consent';
+  const COOKIE_PREFIX = 'yutchi_apps';
+  const CAMPAIGN_PARAMS = new Set([
+    'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id', 'utm_source_platform'
+  ]);
+  const CAMPAIGN_VALUE = /^[\p{L}\p{M}\p{N}._~+ -]{1,100}$/u;
   const LIFETIME = 180 * 24 * 60 * 60 * 1000;
   if (window.__yutchiAnalyticsConsentBooted) return;
   window.__yutchiAnalyticsConsentBooted = true;
 
   function boot() {
     let config;
-    let canonical;
+    let pageLocation;
     let approvedStoreUrls;
     let locationAllowed;
     try {
@@ -37,19 +41,31 @@
         });
         return target.href;
       }));
-      canonical = new URL(config.canonical_url);
-      const cleanPath = path => path.replace(/index\.html$/, '');
+      const canonical = new URL(config.canonical_url);
+      const cleanPath = path => path.replace(/\/index\.html$/, '/');
       if (canonical.origin !== ORIGIN || canonical.username || canonical.password || !canonical.pathname.startsWith(SCOPE)) return;
-      if (cleanPath(canonical.pathname) !== cleanPath(window.location.pathname)) return;
       canonical.search = '';
       canonical.hash = '';
-      locationAllowed = () => {
-        if (window.location.origin !== ORIGIN || window.location.search || cleanPath(window.location.pathname) !== cleanPath(canonical.pathname)) return false;
-        if (!window.location.hash) return true;
-        try { return config.allowed_hashes.includes(decodeURIComponent(window.location.hash.slice(1))); }
-        catch (_) { return false; }
+      const validatedPageLocation = () => {
+        const {origin, pathname, search, hash} = window.location;
+        if (origin !== ORIGIN || cleanPath(pathname) !== cleanPath(canonical.pathname)) return null;
+        if (hash) {
+          try {
+            if (!config.allowed_hashes.includes(decodeURIComponent(hash.slice(1)))) return null;
+          } catch (_) { return null; }
+        }
+        const target = new URL(canonical.href);
+        for (const [name, value] of new URLSearchParams(search)) {
+          // A visitor query can contain personal data. Allow only campaign labels
+          // and stop collection for mixed, duplicated or malformed parameters.
+          if (!CAMPAIGN_PARAMS.has(name) || target.searchParams.has(name) || !CAMPAIGN_VALUE.test(value) || value.trim() !== value) return null;
+          target.searchParams.append(name, value);
+        }
+        return target.href.length <= 1000 ? target.href : null;
       };
-      if (!locationAllowed()) return;
+      pageLocation = validatedPageLocation();
+      if (!pageLocation) return;
+      locationAllowed = () => validatedPageLocation() === pageLocation;
     } catch (_) {
       return;
     }
@@ -86,7 +102,7 @@
       try {
         document.cookie.split(';').forEach(part => {
           const name = part.trim().split('=')[0];
-          if (/^yutchi_portfolio_ga(?:_|$)/.test(name)) {
+          if (/^yutchi_apps_ga(?:_|$)/.test(name)) {
             document.cookie = name + '=; Max-Age=0; Path=' + SCOPE + '; SameSite=Lax; Secure';
           }
         });
@@ -165,7 +181,7 @@
         if (source.protocol === 'https:' || source.protocol === 'http:') referrer = source.origin;
       } catch (_) { /* No usable public referrer. */ }
       const defaults = {
-        page_location: canonical.href,
+        page_location: pageLocation,
         page_title: config.page_title,
         page_referrer: referrer,
         allow_google_signals: false,

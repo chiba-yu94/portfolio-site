@@ -16,9 +16,10 @@ from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree
 from measurement import load_settings, campaign_url
+from check_cloudflare import GUIDE_PATHS
 
 
-SITE_URL = "https://chiba-yu94.github.io/portfolio-site/"
+SITE_URL = "https://yutchiapps.com/"
 CONTACT = "support@yutchiapps.com"
 LANGUAGES = ("ja", "en")
 LEGACY_ROUTES = ("support/", "privacy/", "matanenote/")
@@ -171,10 +172,10 @@ def populated(value):
 class Checker:
     def __init__(self, root: Path):
         self.root = root.resolve()
+        self.output = self.root / "dist-cloudflare"
         self.errors = []
         self.pages = {}
         self.manifest_paths = set()
-        self.external_policy_urls = set()
         self.products = []
         self.used_images = set()
         self.base = urlsplit(SITE_URL)
@@ -191,9 +192,10 @@ class Checker:
             self.errors.append(f"{relative}: cannot read valid JSON ({exc})")
             return None
 
-    def local_file(self, relative):
-        target = (self.root / relative).resolve()
-        if not target.is_relative_to(self.root):
+    def local_file(self, relative, *, directory=None):
+        directory = self.root if directory is None else directory
+        target = (directory / relative).resolve()
+        if not target.is_relative_to(directory):
             raise ValueError("path escapes the site root")
         return target
 
@@ -234,7 +236,6 @@ class Checker:
                 if key in ("support_url", "privacy_url") and valid:
                     for address in translated.values():
                         self.expect(urlsplit(address).scheme == "https", f"{label}: {key} must use HTTPS")
-                        self.external_policy_urls.add(address)
             for lang in LANGUAGES:
                 for pair in product.get("faq", {}).get(lang, []):
                     self.expect(isinstance(pair, list) and len(pair) == 2 and all(populated(x) for x in pair), f"{label}: {lang} FAQ needs question/answer pairs")
@@ -302,11 +303,9 @@ class Checker:
                 self.errors.append(f"asset manifest: {relative} cannot be verified ({exc})")
 
     def discover_pages(self):
-        for path in sorted(self.root.rglob("index.html")):
-            relative = path.relative_to(self.root)
+        for path in sorted(self.output.rglob("index.html")):
+            relative = path.relative_to(self.output)
             if relative.as_posix() in STANDALONE_PAGES:
-                continue
-            if any(part.startswith(".") for part in relative.parts) or relative.parts[0] in ("assets", "data", "docs", "scripts"):
                 continue
             try:
                 doc = Document(path, path.read_text(encoding="utf-8"))
@@ -315,10 +314,10 @@ class Checker:
                 self.errors.append(f"{relative}: cannot parse HTML ({exc})")
         self.expect(bool(self.pages), "no generated index.html pages found; run scripts/build.py")
         for route in ("", *LEGACY_ROUTES):
-            self.expect((self.root / route / "index.html").resolve() in self.pages, f"legacy route missing: /{route}")
+            self.expect((self.output / route / "index.html").resolve() in self.pages, f"legacy route missing: /{route}")
 
     def canonical_for(self, doc):
-        relative = doc.path.parent.relative_to(self.root).as_posix()
+        relative = doc.path.parent.relative_to(self.output).as_posix()
         route = "" if relative == "." else relative + "/"
         return SITE_URL + route, route
 
@@ -328,11 +327,8 @@ class Checker:
         if parsed.netloc != self.base.netloc:
             return None, parsed.fragment
         decoded = unquote(parsed.path)
-        if not decoded.startswith(self.base.path):
-            self.expect(absolute.split("#", 1)[0] in self.external_policy_urls, f"unexpected same-origin URL outside the site: {absolute}")
-            return None, parsed.fragment
         relative = decoded[len(self.base.path):]
-        target = self.local_file(relative)
+        target = self.local_file(relative, directory=self.output)
         if parsed.path.endswith("/") or target.is_dir():
             target /= "index.html"
         return target, unquote(parsed.fragment)
@@ -379,7 +375,7 @@ class Checker:
     def check_pages(self):
         titles = {}
         for doc in self.pages.values():
-            label = doc.path.relative_to(self.root).as_posix()
+            label = doc.path.relative_to(self.output).as_posix()
             canonical, route = self.canonical_for(doc)
             lang = "en" if route.startswith("en/") else "ja"
             plain = route.removeprefix("en/")
@@ -396,7 +392,9 @@ class Checker:
                     self.expect(target in self.pages, f"{label}: hreflang target is missing: {expected}")
                 except ValueError as exc:
                     self.errors.append(f"{label}: invalid hreflang path ({exc})")
-            self.expect(doc.tags["h1"] == 1, f"{label}: exactly one h1 required")
+            # Imported guides retain their original heading markup.
+            if route not in GUIDE_PATHS:
+                self.expect(doc.tags["h1"] == 1, f"{label}: exactly one h1 required")
             self.expect(doc.tags["main"] == 1, f"{label}: exactly one semantic main required")
             self.expect(all(count == 1 for count in doc.ids.values()), f"{label}: duplicate HTML ids/named anchors")
             self.expect(not FORBIDDEN.search(doc.raw), f"{label}: unreleased or unrelated brand/product content")
@@ -430,7 +428,7 @@ class Checker:
                     if path is not None and path.is_file():
                         actual_width, actual_height = image_size(path)
                         self.expect(width * actual_height == height * actual_width, f"{label}: distorted image aspect ratio: {image.get('src')}")
-                        self.used_images.add(path.relative_to(self.root).as_posix())
+                        self.used_images.add(path.relative_to(self.output).as_posix())
                 except (OSError, TypeError, ValueError) as exc:
                     self.errors.append(f"{label}: invalid image dimensions ({exc})")
         for path in self.used_images:
@@ -439,7 +437,7 @@ class Checker:
     def check_search_files(self):
         expected = {self.canonical_for(doc)[0] for doc in self.pages.values()}
         try:
-            xml = ElementTree.parse(self.root / "sitemap.xml")
+            xml = ElementTree.parse(self.output / "sitemap.xml")
             namespace = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
             urls = [node.text for node in xml.findall("s:url/s:loc", namespace)]
             self.expect(len(urls) == len(set(urls)), "sitemap: duplicate URLs")
@@ -447,7 +445,7 @@ class Checker:
         except (OSError, ElementTree.ParseError) as exc:
             self.errors.append(f"sitemap.xml: cannot parse sitemap ({exc})")
         try:
-            robots = (self.root / "robots.txt").read_text(encoding="utf-8")
+            robots = (self.output / "robots.txt").read_text(encoding="utf-8")
             self.expect(f"Sitemap: {SITE_URL}sitemap.xml" in robots, "robots.txt: canonical sitemap missing")
             self.expect(bool(re.search(r"^User-agent:\s*\*\s*$", robots, re.MULTILINE)), "robots.txt: general crawler group missing")
             self.expect(not re.search(r"^Disallow:\s*/\s*$", robots, re.MULTILINE), "robots.txt: site-wide crawl block")
@@ -463,17 +461,18 @@ class Checker:
             return
         expected_urls = sorted({campaign_url(settings, p, region) for p in self.products for region in p['store_urls']})
         for doc in self.pages.values():
-            canonical, _ = self.canonical_for(doc)
+            canonical, route = self.canonical_for(doc)
             configs = re.findall(r'<script id="site-measurement-config" type="application/json">(.*?)</script>', doc.raw, re.DOTALL)
-            self.expect(len(configs) == 1, f"{doc.path}: exactly one measurement configuration required")
-            self.expect(doc.raw.count('src="/portfolio-site/analytics.js"') == 1, f"{doc.path}: exactly one local consent runtime required")
-            self.expect(doc.raw.count('data-analytics-settings') == 1, f"{doc.path}: one accessible consent settings entry required")
+            guide = route in GUIDE_PATHS
+            self.expect(len(configs) == (0 if guide else 1), f"{doc.path}: incorrect measurement configuration count")
+            self.expect(doc.raw.count('src="/analytics.js"') == (0 if guide else 1), f"{doc.path}: incorrect consent runtime count")
+            self.expect(doc.raw.count('data-analytics-settings') == (0 if guide else 1), f"{doc.path}: incorrect consent settings count")
             self.expect(doc.raw.count('<meta name="referrer" content="origin">') == 1, f"{doc.path}: origin-only referrer policy required")
-            self.expect(not re.search(r'<script[^>]+src=[\"\'][^\"\']*(?:googletagmanager|google-analytics|connect\.facebook)', doc.raw), f"{doc.path}: third-party tag must not load outside the consent runtime")
+            self.expect('googletagmanager' not in doc.raw and 'google-analytics.com' not in doc.raw and 'connect.facebook' not in doc.raw, f"{doc.path}: third-party tag must not load outside the consent runtime")
             self.expect('fbq(' not in doc.raw and 'gtag(' not in doc.raw, f"{doc.path}: unexpected inline tracking command")
-            verification = re.findall(r'<meta name="google-site-verification" content="([^"]+)">', doc.raw)
-            expected_token = [settings['google_site_verification']] if canonical == SITE_URL and settings['google_site_verification'] else []
-            self.expect(verification == expected_token, f"{doc.path}: Google verification token does not match settings")
+            self.expect('google-site-verification' not in doc.raw, f"{doc.path}: legacy Google verification should not appear in production")
+            if guide:
+                continue
             try:
                 config = json.loads(configs[0])
                 self.expect(config['canonical_url'] == canonical and config['page_title'] == doc.title, f"{doc.path}: fixed measurement page metadata mismatch")
@@ -487,8 +486,33 @@ class Checker:
             except (IndexError, ValueError, KeyError, TypeError) as exc:
                 self.errors.append(f"{doc.path}: malformed measurement config ({exc})")
         for lang in ('', 'en/'):
-            path = self.root / lang / 'privacy-policies/index.html'
+            path = self.output / lang / 'privacy-policies/index.html'
             self.expect('id="website-privacy"' in path.read_text(encoding='utf-8'), f"{path}: website-specific privacy notice missing")
+
+    def check_legacy_redirects(self):
+        routes = {self.canonical_for(doc)[1] for doc in self.pages.values()} - GUIDE_PATHS
+        routes.update(path.removesuffix('index.html') for path in STANDALONE_PAGES)
+        files = {route + 'index.html' for route in routes}
+        for path in self.root.rglob('index.html'):
+            relative = path.relative_to(self.root)
+            if relative.parts[0] not in {'.git', '.wrangler', 'data', 'dist-cloudflare'}:
+                self.expect(relative.as_posix() in files, f"{relative}: unexpected GitHub Pages document")
+        for route in sorted(routes):
+            name = route + 'index.html'
+            try:
+                raw = (self.root / name).read_text(encoding='utf-8')
+            except OSError as exc:
+                self.errors.append(f"{name}: cannot load legacy redirect ({exc})")
+                continue
+            target = SITE_URL + route
+            doc = Document(self.root / name, raw)
+            self.expect(doc.canonicals == [target], f"{name}: incorrect legacy canonical")
+            self.expect(f'<meta http-equiv="refresh" content="0; url={target}">' in raw, f"{name}: missing legacy meta refresh")
+            self.expect('location.replace(' in raw and 'location.search + location.hash' in raw, f"{name}: missing legacy JavaScript redirect")
+            self.expect(doc.tags['script'] == 1 and doc.references == [('link', 'href', target), ('a', 'href', target)], f"{name}: unexpected legacy resources")
+            self.expect('analytics' not in raw and 'G-74EBNQ9ZC0' not in raw, f"{name}: legacy page must not load analytics")
+        for name in ('sitemap.xml', 'robots.txt'):
+            self.expect((self.root / name).read_bytes() == (self.output / name).read_bytes(), f"{name}: legacy copy must point to the production site")
 
     def run(self):
         self.check_catalog()
@@ -497,6 +521,7 @@ class Checker:
         self.check_pages()
         self.check_search_files()
         self.check_measurement()
+        self.check_legacy_redirects()
         return self.errors
 
 

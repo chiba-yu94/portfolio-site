@@ -4,4 +4,4 @@ Allow: /
 User-agent: OAI-SearchBot
 Allow: /
 
-Sitemap: https://chiba-yu94.github.io/portfolio-site/sitemap.xml
+Sitemap: https://yutchiapps.com/sitemap.xml

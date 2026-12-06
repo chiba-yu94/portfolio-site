@@ -148,8 +148,8 @@ a:focus-visible,button:focus-visible,summary:focus-visible {
   padding-bottom:102px
 }
 .hero h1 {
-  font-size:clamp(50px,5.9vw,81px);
-  line-height:1.08;
+  font-size:clamp(45px,5.2vw,72px);
+  line-height:1.13;
   font-weight:640;
   letter-spacing:-.065em
 }
@@ -162,9 +162,11 @@ a:focus-visible,button:focus-visible,summary:focus-visible {
   margin-top:27px;
   color:var(--ink)
 }
-.hero-japanese {
-  font-size:14px;
-  margin-top:8px
+.hero-product-link {
+  color:var(--accent);
+  font-weight:650;
+  text-decoration:underline;
+  text-underline-offset:.15em
 }
 .actions {
   display:flex;
@@ -214,8 +216,11 @@ a:focus-visible,button:focus-visible,summary:focus-visible {
   margin-bottom:36px
 }
 .icon-shelf .app-icon {
+  flex:0 1 auto;
   width:52px;
-  height:52px;
+  min-width:0;
+  height:auto;
+  aspect-ratio:1;
   border-radius:13px;
   box-shadow:0 5px 12px #1c303710
 }
@@ -687,6 +692,23 @@ h2 {
 .info-panel .eyebrow {
   margin-bottom:10px
 }
+.product-workflow li {
+  font-size:1rem;
+  margin-bottom:.5rem
+}
+.product-workflow .text-link {
+  margin-top:.5rem
+}
+.salon-note-example ol {
+  padding-inline-start:1.5rem;
+  margin-block:1rem 0
+}
+.salon-note-example li + li {
+  margin-top:.75rem
+}
+.salon-note-example li p {
+  margin-top:.2rem
+}
 .faq-section {
   display:grid;
   grid-template-columns:1fr 1.5fr;
@@ -929,7 +951,6 @@ details p {
   }
   .icon-shelf .app-icon {
     width:45px;
-    height:45px;
     border-radius:11px
   }
   .header-inner {
@@ -1012,12 +1033,12 @@ details p {
     min-height:38px
   }
   .hero {
-    grid-template-columns:1fr;
+    grid-template-columns:minmax(0,1fr);
     gap:35px;
     padding-block:45px 52px
   }
   .hero h1 {
-    font-size:clamp(45px,10vw,65px);
+    font-size:clamp(36px,9vw,59px);
     letter-spacing:-.06em
   }
   .hero .eyebrow {
@@ -1027,9 +1048,6 @@ details p {
   .hero-subtitle {
     font-size:17px;
     margin-top:23px
-  }
-  .hero-japanese {
-    font-size:12px
   }
   .actions {
     gap:10px;
@@ -1050,8 +1068,7 @@ details p {
     gap:13px
   }
   .icon-shelf .app-icon {
-    width:47px;
-    height:47px
+    width:47px
   }
   .hero-note p {
     font-size:18px

@@ -54,4 +54,4 @@ You can export a CSV or standalone HTML report to record the profile, root, rule
 
 File Transfer Preflight checks names, paths, and metadata, with bounded scans of up to 100,000 entries. It does not validate file contents, successful opening in recipient apps, all destination policies, or every compatibility issue. A scan without findings is not a guarantee of transfer success. Where appropriate, ask the recipient to test an agreed sample through the actual receiving workflow.
 
-See [File Transfer Preflight features and limitations](https://chiba-yu94.github.io/portfolio-site/en/apps/file-transfer-preflight/), the [existing usage guide](https://chiba-yu94.github.io/preflight-tools-site/file-transfer-preflight/support/), or [Yutchi Apps support](https://chiba-yu94.github.io/portfolio-site/en/support/#file-transfer-preflight).
+See [File Transfer Preflight features and limitations](https://yutchiapps.com/en/apps/file-transfer-preflight/), the [existing usage guide](https://yutchiapps.com/en/apps/file-transfer-preflight/support/), or [Yutchi Apps support](https://yutchiapps.com/en/support/#file-transfer-preflight).

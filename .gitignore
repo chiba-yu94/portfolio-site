@@ -1,3 +1,5 @@
+dist-cloudflare/
 __pycache__/
+.wrangler/
 *.pyc
 .DS_Store

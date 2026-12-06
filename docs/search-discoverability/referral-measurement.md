@@ -31,7 +31,7 @@ Five support pages and four representative destinations returned HTTP 200. This 
 
 - CSV support EN/JA links to privacy, its other language, and the old product top; add contextual links to the existing portfolio catalog and CSV details.
 - File Transfer support EN returns to the old Preflight top, which now describes CSV. Add a link to the existing File Transfer details and portfolio catalog, preserving language/privacy links.
-- SIGNALS support links to privacy but lacks portfolio navigation. Use the existing product page and `/portfolio-site/en/support/#signals` for an English support entry, rather than implying an English legacy page exists.
+- Use the existing product page and `/en/support/#signals` for the English SIGNALS support entry.
 - The portfolio support page already links to apps, products, and the other language. MataneNote's existing-guide link points back to the same support URL; replace the redundant affordance with a useful in-page target or remove that duplicate link only in a reviewed future change.
 
 Keep support/privacy URLs and legal text intact. Navigation fixes belong in the appropriate existing repositories; the portfolio's MataneNote change belongs in its generator. No support pages were edited during this audit. Public content and link deployment require approval.

@@ -12,8 +12,26 @@
       },
       "platform": "macOS",
       "summary": {
-        "ja": "取り込み前にCSVの構造、重複、文字の問題をMac内で確認。",
-        "en": "Check CSV structure, duplicates, and character issues before importing."
+        "ja": "CSVを取り込む前に、文字コード・列数・重複行をMac上で確認できるアプリです。",
+        "en": "CSV Preflight is a Mac app for checking CSV encoding, column counts, and duplicate rows before import."
+      },
+      "workflow": {
+        "ja": {
+          "title": "CSVを取り込む前の確認手順",
+          "steps": [
+            "取り込む予定のCSVを開き、文字コード、区切り文字、列数の警告を確認します。",
+            "顧客IDの重複や商品コードの空欄を確認したい場合は、対象列に一意性や必須のルールを追加します。",
+            "警告を取り込み先の仕様と照らし合わせ、修正したCSVをもう一度検査します。"
+          ]
+        },
+        "en": {
+          "title": "How to check a CSV before importing it",
+          "steps": [
+            "Open the CSV you plan to import and review encoding, delimiter, and column-count warnings.",
+            "To check for duplicate customer IDs or missing product codes, add a uniqueness or required-value rule for the relevant column.",
+            "Compare warnings with the import requirements, then rerun the check on the corrected CSV."
+          ]
+        }
       },
       "seo_title": {
         "ja": "CSV Preflight — Mac用CSV事前検査ツール（文字コード・列数・重複行チェック） | Yutchi Apps",
@@ -53,9 +71,9 @@
         "ja": "選択したCSVをMac内で処理。ネットワーク通信、アカウント、広告、解析、トラッキングはありません。",
         "en": "Selected CSV files are processed locally. No network requests, accounts, advertising, analytics, or tracking."
       },
-      "category": "Developer Tools",
-      "version": "1.0.0",
-      "verified_date": "2026-10-26",
+      "category": "DeveloperApplication",
+      "version": "1.0.1",
+      "verified_date": "2026-12-03",
       "release_status": "released",
       "availability": {
         "us": true,
@@ -69,10 +87,10 @@
       "source_urls": [
         "https://itunes.apple.com/lookup?id=6820027859&country=us",
         "https://itunes.apple.com/lookup?id=6820027859&country=jp",
-        "https://chiba-yu94.github.io/preflight-tools-site/privacy/",
-        "https://chiba-yu94.github.io/preflight-tools-site/ja/privacy/",
-        "https://chiba-yu94.github.io/preflight-tools-site/support/",
-        "https://chiba-yu94.github.io/preflight-tools-site/ja/support/"
+        "https://yutchiapps.com/en/apps/csv-preflight/privacy/",
+        "https://yutchiapps.com/apps/csv-preflight/privacy/",
+        "https://yutchiapps.com/en/apps/csv-preflight/support/",
+        "https://yutchiapps.com/apps/csv-preflight/support/"
       ],
       "problem": {
         "ja": "取り込みで失敗する前に、CSVの問題を確認。",
@@ -98,7 +116,7 @@
           ],
           [
             "Shift-JISやCP932のCSVは検査できますか？",
-            "現在のバージョン（v1.0.0）はUTF-8とBOM付きUTF-16に対応しており、Shift-JISやWindowsのCP932など、それ以外の文字コードは未対応として検出・通知します。構造や列ルールを検査する場合は、元の作成ツールやエディタでUTF-8またはBOM付きUTF-16として出力し直してください。"
+            "対応する文字コードはUTF-8とBOM付きUTF-16です。Shift-JISやCP932のCSVで構造や列ルールを検査したい場合は、元の作成ツールやエディタで対応する文字コードに書き出してから開いてください。"
           ],
           [
             "特定の列だけ必須チェックや文字数・バイト数の上限を確認できますか？",
@@ -120,7 +138,7 @@
           ],
           [
             "Can it inspect Shift-JIS or other legacy regional encodings?",
-            "Version 1.0.0 supports UTF-8 and BOM-marked UTF-16, and reports other encodings as unsupported before import. To inspect row structure and column rules, export a UTF-8 or BOM-marked UTF-16 copy from the original tool."
+            "CSV Preflight supports UTF-8 and BOM-marked UTF-16. To inspect row structure and column rules for a Shift-JIS file, export a UTF-8 or BOM-marked UTF-16 copy from the original tool."
           ],
           [
             "Can I check specific columns for duplicates or byte-length limits?",
@@ -133,12 +151,12 @@
         "en": "Open or drop a CSV to inspect it. The first row is treated as a header. For unsupported encoding, export a new UTF-8 or BOM-marked UTF-16 file from the original tool."
       },
       "support_url": {
-        "ja": "https://chiba-yu94.github.io/preflight-tools-site/ja/support/",
-        "en": "https://chiba-yu94.github.io/preflight-tools-site/support/"
+        "ja": "https://yutchiapps.com/apps/csv-preflight/support/",
+        "en": "https://yutchiapps.com/en/apps/csv-preflight/support/"
       },
       "privacy_url": {
-        "ja": "https://chiba-yu94.github.io/preflight-tools-site/ja/privacy/",
-        "en": "https://chiba-yu94.github.io/preflight-tools-site/privacy/"
+        "ja": "https://yutchiapps.com/apps/csv-preflight/privacy/",
+        "en": "https://yutchiapps.com/en/apps/csv-preflight/privacy/"
       },
       "os": {
         "ja": "macOS 14以降",
@@ -206,8 +224,26 @@
       },
       "platform": "macOS",
       "summary": {
-        "ja": "フォルダやZIPを渡す前に、ファイル名とパスの互換性を確認。",
-        "en": "Check filenames and paths before handing off a folder or ZIP."
+        "ja": "フォルダやZIPを渡す前に、使えないファイル名や長すぎるパスをMac上で確認できるアプリです。",
+        "en": "File Transfer Preflight checks folders and ZIPs on your Mac for invalid filenames, long paths, and name collisions before delivery."
+      },
+      "workflow": {
+        "ja": {
+          "title": "OneDriveやSharePointに渡す前の確認手順",
+          "steps": [
+            "渡す予定のフォルダかZIPを選び、OneDrive／SharePointプロファイルで検査します。",
+            "受け取り先が分かる場合は、共有URLや同期フォルダの代わりに、URLエンコードを戻したライブラリ内のパスを転送先ルートに入力します。空欄の場合はパス長の下限を見積もります。",
+            "警告を確認し、合意した変更を渡す側のコピーに加えます。最終版のフォルダか、作り直したZIPを渡す前に再検査します。"
+          ]
+        },
+        "en": {
+          "title": "How to check files before a OneDrive or SharePoint handoff",
+          "steps": [
+            "Select the folder or ZIP you plan to deliver, then scan with the OneDrive / SharePoint profile.",
+            "If you know the destination, enter the decoded library path as the destination root. A share URL or local sync path will give the wrong context. Leaving the field empty gives a lower-bound path estimate.",
+            "Review the warnings, make agreed changes on the delivery copy, and rescan the final folder or rebuilt ZIP."
+          ]
+        }
       },
       "seo_title": {
         "ja": "File Transfer Preflight — フォルダ・ZIPのファイル名・パス長・文字衝突検査（Mac） | Yutchi Apps",
@@ -247,9 +283,9 @@
         "ja": "検査はMac内で完結。ネットワーク通信、アカウント、広告、解析はありません。レポートの名前・パスには機密情報が含まれる場合があります。",
         "en": "Local inspection with no network access, account, advertising, or analytics. Exported names and paths may themselves be confidential."
       },
-      "category": "Utilities",
-      "version": "1.0.0",
-      "verified_date": "2026-10-26",
+      "category": "UtilitiesApplication",
+      "version": "1.0.1",
+      "verified_date": "2026-12-03",
       "release_status": "released",
       "availability": {
         "us": true,
@@ -263,10 +299,10 @@
       "source_urls": [
         "https://itunes.apple.com/lookup?id=6820943200&country=us",
         "https://itunes.apple.com/lookup?id=6820943200&country=jp",
-        "https://chiba-yu94.github.io/preflight-tools-site/file-transfer-preflight/privacy/",
-        "https://chiba-yu94.github.io/preflight-tools-site/ja/file-transfer-preflight/privacy/",
-        "https://chiba-yu94.github.io/preflight-tools-site/file-transfer-preflight/support/",
-        "https://chiba-yu94.github.io/preflight-tools-site/ja/file-transfer-preflight/support/"
+        "https://yutchiapps.com/en/apps/file-transfer-preflight/privacy/",
+        "https://yutchiapps.com/apps/file-transfer-preflight/privacy/",
+        "https://yutchiapps.com/en/apps/file-transfer-preflight/support/",
+        "https://yutchiapps.com/apps/file-transfer-preflight/support/"
       ],
       "problem": {
         "ja": "ファイルを渡す前に、名前とパスを確認。",
@@ -327,12 +363,12 @@
         "en": "Choose a folder or ZIP and a destination profile, then scan. The destination root is optional. For cloud profiles, use the decoded library path rather than a local sync folder or URL."
       },
       "support_url": {
-        "ja": "https://chiba-yu94.github.io/preflight-tools-site/ja/file-transfer-preflight/support/",
-        "en": "https://chiba-yu94.github.io/preflight-tools-site/file-transfer-preflight/support/"
+        "ja": "https://yutchiapps.com/apps/file-transfer-preflight/support/",
+        "en": "https://yutchiapps.com/en/apps/file-transfer-preflight/support/"
       },
       "privacy_url": {
-        "ja": "https://chiba-yu94.github.io/preflight-tools-site/ja/file-transfer-preflight/privacy/",
-        "en": "https://chiba-yu94.github.io/preflight-tools-site/file-transfer-preflight/privacy/"
+        "ja": "https://yutchiapps.com/apps/file-transfer-preflight/privacy/",
+        "en": "https://yutchiapps.com/en/apps/file-transfer-preflight/privacy/"
       },
       "os": {
         "ja": "macOS 14以降",
@@ -400,8 +436,26 @@
       },
       "platform": "macOS",
       "summary": {
-        "ja": "ソフトウェアの配布前に、秘密情報の混入や開発用設定をMacでチェック。",
-        "en": "Check for exposed secrets and development settings before you ship software."
+        "ja": "配布予定のアプリやZIPをMac上で検査し、秘密情報に似た文字列や開発用設定の残りを確認できるアプリです。",
+        "en": "Release Preflight checks the files you plan to ship for possible exposed secrets and leftover development settings on your Mac."
+      },
+      "workflow": {
+        "ja": {
+          "title": "macOSアプリを配布する前の確認手順",
+          "steps": [
+            "配布予定のmacOSアプリ、Xcodeアーカイブ、フォルダ、またはZIPを選んで検査します。",
+            "警告が出た箇所と検出理由を確認します。検査対象から外れた項目も確認し、必要なものは別途調べます。",
+            "修正後の配布物を再検査し、チームで確認するときはHTMLまたはJSONレポートを使います。"
+          ]
+        },
+        "en": {
+          "title": "How to check a macOS release before shipping",
+          "steps": [
+            "Scan the macOS app, Xcode archive, folder, or ZIP you plan to distribute.",
+            "Review where each finding occurred and why it was flagged. Check scan coverage and review any relevant skipped items separately.",
+            "Rerun the scan on the final release artifact and export an HTML or JSON report for team review."
+          ]
+        }
       },
       "seo_title": {
         "ja": "Release Preflight — Macでソフトウェア配布前にセキュリティチェック | Yutchi Apps",
@@ -443,9 +497,9 @@
         "ja": "ソースコードやファイル内容はMacの外へ送信しません。OSVへの照会は初期状態ではオフです。有効にすると、パッケージの種類・名前・バージョンと、照会に必要なページング情報を送信します。通信時にはOSVに接続元IPアドレスが伝わります。",
         "en": "Source code and file contents stay on your Mac. OSV lookup is off by default. When enabled, it sends the package ecosystem, name, version, and any required OSV pagination tokens. OSV sees the connection’s IP address."
       },
-      "category": "Developer Tools",
-      "version": "1.0.0",
-      "verified_date": "2026-11-10",
+      "category": "DeveloperApplication",
+      "version": "1.0.1",
+      "verified_date": "2026-12-03",
       "release_status": "released",
       "availability": {
         "us": true,
@@ -461,10 +515,10 @@
         "https://itunes.apple.com/lookup?id=6820354098&country=jp",
         "https://apps.apple.com/us/app/release-preflight/id6820354098",
         "https://apps.apple.com/jp/app/release-preflight/id6820354098",
-        "https://chiba-yu94.github.io/preflight-tools-site/ja/release-preflight/privacy/",
-        "https://chiba-yu94.github.io/preflight-tools-site/release-preflight/privacy/",
-        "https://chiba-yu94.github.io/preflight-tools-site/ja/release-preflight/support/",
-        "https://chiba-yu94.github.io/preflight-tools-site/release-preflight/support/"
+        "https://yutchiapps.com/apps/release-preflight/privacy/",
+        "https://yutchiapps.com/en/apps/release-preflight/privacy/",
+        "https://yutchiapps.com/apps/release-preflight/support/",
+        "https://yutchiapps.com/en/apps/release-preflight/support/"
       ],
       "problem": {
         "ja": "配布前に、パッケージの中身をもう一度確認。",
@@ -509,12 +563,12 @@
         "en": "Select a folder, ZIP, macOS app, or Xcode archive. Review the findings and export HTML or JSON if needed. Check relative paths and dependency details before sharing a report."
       },
       "support_url": {
-        "ja": "https://chiba-yu94.github.io/preflight-tools-site/ja/release-preflight/support/",
-        "en": "https://chiba-yu94.github.io/preflight-tools-site/release-preflight/support/"
+        "ja": "https://yutchiapps.com/apps/release-preflight/support/",
+        "en": "https://yutchiapps.com/en/apps/release-preflight/support/"
       },
       "privacy_url": {
-        "ja": "https://chiba-yu94.github.io/preflight-tools-site/ja/release-preflight/privacy/",
-        "en": "https://chiba-yu94.github.io/preflight-tools-site/release-preflight/privacy/"
+        "ja": "https://yutchiapps.com/apps/release-preflight/privacy/",
+        "en": "https://yutchiapps.com/en/apps/release-preflight/privacy/"
       },
       "os": {
         "ja": "macOS 14以降",
@@ -582,37 +636,77 @@
       },
       "platform": "iOS",
       "summary": {
-        "ja": "前回の会話と次の話題を残せる、接客メモアプリ。",
-        "en": "Keep customer conversation notes ready for the next visit."
+        "ja": "またねノートは、前回の会話や次に聞きたいことを来店前に見返せる、iPhone・iPad向けの接客メモアプリです。",
+        "en": "MataneNote is an iPhone and iPad app for writing short customer conversation notes and reviewing them before the next visit."
       },
       "seo_title": {
-        "ja": "またねノート — 接客・サロン・営業の会話メモ＆顧客話題整理アプリ（iOS） | Yutchi Apps",
-        "en": "MataneNote — Customer Conversation & Visit Notes for iPhone/iPad | Yutchi Apps"
+        "ja": "美容室・個人サロンの接客メモアプリ | またねノート",
+        "en": "MataneNote | Customer Conversation Notes for Hair Salons"
       },
       "seo_description": {
-        "ja": "お客様ごとに「話したこと」「これからの話題」「避けたい話題」を端末内に整理し、接客前に素早く検索・確認できるiPhone／iPad向け接客メモアプリ。",
-        "en": "Organize past conversations, future topics, and topics to avoid for each customer locally on iPhone and iPad, and search notes quickly before the next visit."
+        "ja": "美容室・個人サロンで、前回の会話や次に聞きたいことを来店前に確認。メモはiPhone・iPadの端末内に保存。架空のお客様のメモを1件作って、無料で試せます。",
+        "en": "Review past conversations and what to ask before the next salon visit. Notes stay on your iPhone or iPad. Try it free with one fictional customer note."
+      },
+      "salon_note_example": {
+        "ja": {
+          "title": "最初の接客メモを1件作る",
+          "disclosure": "個人サロンを想定した架空の例です。無料プランで試せます。下の画面例には、アプリ内の別のサンプルが表示されています。",
+          "steps": [
+            [
+              "メモを作る",
+              "「最初のメモを追加」をタップします。呼び名は「あおいさん」、特徴は「ショートヘア」。「これまでの話題」に「前髪は眉が少し見える長さ。仕上げはオイルなし」と入力します。"
+            ],
+            [
+              "次に聞きたいことを書く",
+              "「これからの話題」に「前髪の長さ、家でも扱いやすかったですか？」と入力し、「保存」をタップします。"
+            ],
+            [
+              "次の来店前に見返す",
+              "一覧で「あおいさん」を検索してメモを開き、前回の仕上げと次に聞きたいことを確認します。"
+            ]
+          ]
+        },
+        "en": {
+          "title": "Create your first salon note",
+          "disclosure": "Try this fictional hair salon example on the free plan. The screenshots below show different sample notes from the app.",
+          "steps": [
+            [
+              "Create a note",
+              "Tap “Add Your First Note.” Enter “Aoi” under “Name or nickname” and “short hair” under “Identifying detail.” In “Past conversations,” type “Bangs just above the eyebrows. No finishing oil.”"
+            ],
+            [
+              "Write a question for next time",
+              "Under “Next time,” type “Were your bangs easy to style at home?” and tap “Save.”"
+            ],
+            [
+              "Find the note before the next appointment",
+              "Search the list for “Aoi” and reopen the note to check how you finished the cut and what you wanted to ask."
+            ]
+          ]
+        }
       },
       "features": {
         "ja": [
           "お客様ごとに、話したこと・これからの話題・避けたい話題を整理",
           "検索して接客前に確認",
           "メモは端末内に保存",
-          "Proは表示枠の制限解除とQRによるメモの受け渡し"
+          "Proは任意です。表示枠の制限を解除し、QRでメモを1件ずつ受け渡せます。"
         ],
         "en": [
           "Organize previous conversations, future topics, and topics to avoid for each customer",
           "Search notes before a conversation",
           "Keep notes on the device",
-          "Optional Pro removes the display limit and enables QR note handoff"
+          "Optional Pro removes the display limit and lets you hand off one note at a time by QR code."
         ]
       },
       "limits": {
         "ja": [
+          "会話は録音しません。入力したメモを見返すためのアプリで、予約の受付や管理はできません。",
           "無料プランは15件まで表示できます。",
           "Proは月額500円または年額4,800円の自動更新サブスクリプションです。"
         ],
         "en": [
+          "MataneNote does not record audio, take bookings, or manage appointments. You type the notes you want to revisit.",
           "The free plan displays up to 15 entries.",
           "Pro is an auto-renewing subscription: ¥500 monthly or ¥4,800 annually in Japan."
         ]
@@ -621,31 +715,41 @@
         "ja": "メモは端末内に保存。入力内容を開発者のサーバーへ送信しません。課金はAppleの仕組みを利用します。",
         "en": "Notes stay on the device and are not sent to a developer server. Purchases use Apple's payment system."
       },
-      "category": "Business",
-      "version": "1.0.1",
-      "verified_date": "2026-10-26",
+      "category": "BusinessApplication",
+      "version": "1.1.0",
+      "verified_date": "2026-11-25",
       "release_status": "released",
       "availability": {
-        "us": false,
-        "jp": true
+        "jp": true,
+        "us": true,
+        "gb": true,
+        "ca": true,
+        "au": true
       },
       "store_url": "https://apps.apple.com/jp/app/%E3%81%BE%E3%81%9F%E3%81%AD%E3%83%8E%E3%83%BC%E3%83%88/id6760961992",
       "store_urls": {
-        "jp": "https://apps.apple.com/jp/app/%E3%81%BE%E3%81%9F%E3%81%AD%E3%83%8E%E3%83%BC%E3%83%88/id6760961992"
+        "jp": "https://apps.apple.com/jp/app/%E3%81%BE%E3%81%9F%E3%81%AD%E3%83%8E%E3%83%BC%E3%83%88/id6760961992",
+        "us": "https://apps.apple.com/us/app/matanenote-customer-notes/id6760961992",
+        "gb": "https://apps.apple.com/gb/app/matanenote-customer-notes/id6760961992",
+        "ca": "https://apps.apple.com/ca/app/matanenote-customer-notes/id6760961992",
+        "au": "https://apps.apple.com/au/app/matanenote-customer-notes/id6760961992"
       },
       "source_urls": [
-        "https://itunes.apple.com/lookup?id=6760961992&country=us",
         "https://itunes.apple.com/lookup?id=6760961992&country=jp",
-        "https://chiba-yu94.github.io/portfolio-site/privacy/",
-        "https://chiba-yu94.github.io/portfolio-site/support/"
+        "https://itunes.apple.com/lookup?id=6760961992&country=us",
+        "https://itunes.apple.com/lookup?id=6760961992&country=gb",
+        "https://itunes.apple.com/lookup?id=6760961992&country=ca",
+        "https://itunes.apple.com/lookup?id=6760961992&country=au",
+        "https://yutchiapps.com/privacy/",
+        "https://yutchiapps.com/support/"
       ],
       "problem": {
         "ja": "「前に何を話したっけ？」を、次の会話のきっかけに。",
         "en": "Pick up the next conversation with a little more context."
       },
       "audience": {
-        "ja": "お客様との会話を大切にしたい接客の場面に。これまでの話題、次に話したいこと、避けたい話題を短く整理して、接客前に見返せるメモアプリです。",
-        "en": "For customer-facing work where remembering the last conversation matters. Keep short notes about past conversations, future topics, and topics to avoid, then search before the next visit. Available on the Japan App Store."
+        "ja": "美容室や個人サロンなど、前回の会話をひとこと残しておきたい接客の場面に。話したこと、次に聞きたいこと、避けたい話題を分けて書いておけます。",
+        "en": "For independent hair salons and other small shops that want to pick up where a conversation left off. Keep past conversations, questions for next time, and topics to avoid in separate fields."
       },
       "faq": {
         "ja": [
@@ -664,6 +768,10 @@
           [
             "どのような仕事や場面に向いていますか？",
             "美容室・サロン、飲食・接客、個人店舗、営業など、お客様との会話を覚えておきたい場面に向いています。話したこと・次の話題・避けたい話題を分けて整理し、接客前にすぐ見返せます。"
+          ],
+          [
+            "英語で使えますか？",
+            "はい。iPhoneやiPadの設定で、またねノートの言語を英語に切り替えられます。"
           ]
         ],
         "en": [
@@ -682,6 +790,10 @@
           [
             "What kinds of work is MataneNote designed for?",
             "It fits salons, hospitality, independent shops, and client-facing roles where remembering each person’s context matters. Separate past conversations, future topics, and topics to avoid for quick review before a visit."
+          ],
+          [
+            "Can I use MataneNote in English?",
+            "Yes. You can choose English in the MataneNote language settings on your iPhone or iPad."
           ]
         ]
       },
@@ -690,20 +802,20 @@
         "en": "Add topics for each customer and use search to find them. Manage Pro subscriptions in device settings. Please do not include real customer names or notes in support messages."
       },
       "support_url": {
-        "ja": "https://chiba-yu94.github.io/portfolio-site/support/",
-        "en": "https://chiba-yu94.github.io/portfolio-site/support/"
+        "ja": "https://yutchiapps.com/support/",
+        "en": "https://yutchiapps.com/support/"
       },
       "privacy_url": {
-        "ja": "https://chiba-yu94.github.io/portfolio-site/privacy/",
-        "en": "https://chiba-yu94.github.io/portfolio-site/privacy/"
+        "ja": "https://yutchiapps.com/privacy/",
+        "en": "https://yutchiapps.com/privacy/"
       },
       "os": {
         "ja": "iOS / iPadOS 16以降",
         "en": "iOS / iPadOS 16+"
       },
       "languages": {
-        "ja": "日本語 · 日本で配信",
-        "en": "Japanese · Japan storefront"
+        "ja": "日本語・英語 · 日本、米国、英国、カナダ、オーストラリアで配信",
+        "en": "Japanese and English · Available in Japan, the U.S., the U.K., Canada, and Australia"
       },
       "price": {
         "ja": "無料 · Proはアプリ内課金",
@@ -711,7 +823,7 @@
       },
       "schema_price": 0.0,
       "currency": "JPY",
-      "icon": "assets/icons/matanenote.jpg",
+      "icon": "assets/icons/matanenote-pixel.png",
       "screenshots": [
         {
           "src": "assets/screenshots/matanenote/ja-iphone-03.jpg",
@@ -746,8 +858,72 @@
           "price": 0.0,
           "formattedPrice": "無料",
           "currency": "JPY"
+        },
+        "us": {
+          "price": 0.0,
+          "formattedPrice": "Free",
+          "currency": "USD"
+        },
+        "gb": {
+          "price": 0.0,
+          "formattedPrice": "Free",
+          "currency": "GBP"
+        },
+        "ca": {
+          "price": 0.0,
+          "formattedPrice": "Free",
+          "currency": "CAD"
+        },
+        "au": {
+          "price": 0.0,
+          "formattedPrice": "Free",
+          "currency": "AUD"
         }
-      }
+      },
+      "localized_screenshots": {
+        "ja": [
+          {
+            "src": "assets/screenshots/matanenote/preview-ja-01-welcome.jpg",
+            "width": 600,
+            "height": 1303,
+            "alt": "最初のメモを追加できるホーム画面"
+          },
+          {
+            "src": "assets/screenshots/matanenote/preview-ja-02-list.jpg",
+            "width": 600,
+            "height": 1303,
+            "alt": "サンプルのお客様メモの一覧と検索欄"
+          },
+          {
+            "src": "assets/screenshots/matanenote/preview-ja-03-detail.jpg",
+            "width": 600,
+            "height": 1303,
+            "alt": "「これまでの話題」と「これからの話題」があるサンプルメモ"
+          }
+        ],
+        "en": [
+          {
+            "src": "assets/screenshots/matanenote/preview-en-01-welcome.jpg",
+            "width": 600,
+            "height": 1303,
+            "alt": "Home screen with the Add Your First Note button"
+          },
+          {
+            "src": "assets/screenshots/matanenote/preview-en-02-list.jpg",
+            "width": 600,
+            "height": 1303,
+            "alt": "Sample customer notes and the search field"
+          },
+          {
+            "src": "assets/screenshots/matanenote/preview-en-03-detail.jpg",
+            "width": 600,
+            "height": 1303,
+            "alt": "Sample note with Past conversations and Next time fields"
+          }
+        ]
+      },
+      "previous_icon": "assets/icons/matanenote.jpg",
+      "product_hunt_url": "https://www.producthunt.com/products/matanenote-customer-notes?launch=matanenote-customer-notes"
     },
     {
       "id": "signals",
@@ -758,8 +934,8 @@
       },
       "platform": "iOS",
       "summary": {
-        "ja": "バーコードから小さな情報生命体を発見し、Watchへ連れ出す。",
-        "en": "Discover little code creatures from barcodes and take a favorite to Apple Watch."
+        "ja": "身近なバーコードから小さな生きものを見つけるiPhone向けのコレクションゲームです。お気に入りの1体はApple Watchでも観察できます。",
+        "en": "SIGNALS: Code Creatures is an iPhone collection game that lets you discover creatures from everyday barcodes and observe one favorite on Apple Watch."
       },
       "seo_title": {
         "ja": "SIGNALS: Code Creatures — バーコードから情報生命体を発見・Apple Watch対応（iOS） | Yutchi Apps",
@@ -801,7 +977,7 @@
         "ja": "観測記録は端末内に保存。カメラ画像や元のコードを保存・送信しません。アカウント、広告、解析SDK、独自クラウドはありません。選んだ個体の情報はペアリング済みWatchへ転送します。",
         "en": "Observation records stay on the device. Camera images and raw codes are not stored or sent. No accounts, ads, analytics SDKs, or developer cloud. Selected creature details transfer to the paired Watch."
       },
-      "category": "Games / Casual / Simulation",
+      "category": "GameApplication",
       "version": "1.0",
       "verified_date": "2026-10-26",
       "release_status": "released",
@@ -816,8 +992,8 @@
       "source_urls": [
         "https://itunes.apple.com/lookup?id=6820426754&country=us",
         "https://itunes.apple.com/lookup?id=6820426754&country=jp",
-        "https://chiba-yu94.github.io/signals-support/privacy.html",
-        "https://chiba-yu94.github.io/signals-support/"
+        "https://yutchiapps.com/apps/signals/privacy/",
+        "https://yutchiapps.com/apps/signals/support/"
       ],
       "problem": {
         "ja": "身近なコードに、小さな発見を。",
@@ -862,12 +1038,12 @@
         "en": "You can enter a code manually if scanning is unavailable. One favorite can be sent to Apple Watch. Check that the Watch is paired and runs watchOS 11 or later."
       },
       "support_url": {
-        "ja": "https://chiba-yu94.github.io/signals-support/",
-        "en": "https://chiba-yu94.github.io/signals-support/"
+        "ja": "https://yutchiapps.com/apps/signals/support/",
+        "en": "https://yutchiapps.com/en/apps/signals/support/"
       },
       "privacy_url": {
-        "ja": "https://chiba-yu94.github.io/signals-support/privacy.html",
-        "en": "https://chiba-yu94.github.io/signals-support/privacy.html"
+        "ja": "https://yutchiapps.com/apps/signals/privacy/",
+        "en": "https://yutchiapps.com/en/apps/signals/privacy/"
       },
       "os": {
         "ja": "iOS 17以降 · Watchは任意（watchOS 11以降）",

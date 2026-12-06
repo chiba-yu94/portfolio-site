@@ -1,22 +1,23 @@
 'use strict';
 
-// Real Chrome/Google traffic, not a mocked gtag. Use an isolated, unauthenticated
-// context. Candidate mode serves only local site assets at the production origin;
-// Google scripts and collect requests are never fulfilled or altered.
+// Use isolated Chrome contexts and the real Google tag. Candidate mode serves
+// local site assets at the production origin and intercepts collect requests
+// before they reach GA4. Production mode uses the live site and Google endpoints.
 // NODE_PATH may point to an existing Playwright installation; no package install.
 const {chromium} = require('playwright');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const ROOT = path.resolve(__dirname, '..');
-const BASE = 'https://chiba-yu94.github.io/portfolio-site/';
+const ROOT = path.resolve(__dirname, '..', 'dist-cloudflare');
+const BASE = 'https://yutchiapps.com/';
 const ID = 'G-74EBNQ9ZC0';
-const KEY = 'yutchi-apps:/portfolio-site/:analytics-consent';
+const KEY = 'yutchi-apps:/:analytics-consent';
+const CAMPAIGN = 'utm_source=verification&utm_medium=email&utm_campaign=migration';
 const OUT = process.env.GA4_EVIDENCE_DIR;
 const MODE = process.env.GA4_TEST_MODE || 'candidate';
 const HEADED = process.env.GA4_HEADED === '1';
 if (!OUT || !['candidate', 'production', 'disabled'].includes(MODE)) throw new Error('Set GA4_EVIDENCE_DIR and optional GA4_TEST_MODE=candidate|production|disabled');
-const report = {mode: MODE, started_at: new Date().toISOString(), source: MODE === 'candidate' ? 'Local generated candidate at production origin; real unmodified Google endpoints' : 'Unmodified deployed production site', checks: [], stages: [], requests: [], failures: []};
+const report = {mode: MODE, started_at: new Date().toISOString(), source: MODE === 'candidate' ? 'Local candidate and real Google tag; collect intercepted before transmission' : 'Unmodified deployed production site', checks: [], stages: [], requests: [], failures: []};
 const pending = new Set();
 const sessions = [];
 let browser;
@@ -61,6 +62,8 @@ async function snapshot(session, name) {
 async function isolated(label) {
   const context = await browser.newContext({viewport: {width: 1440, height: 1000}, serviceWorkers: 'block'});
   if (MODE === 'candidate') {
+    await context.route(url => tracking(url.href) && !url.pathname.startsWith('/gtag/'),
+      route => route.fulfill({status: 204, headers: {'access-control-allow-origin': BASE.slice(0, -1)}}));
     await context.route(BASE + '**', async route => {
       const u = new URL(route.request().url());
       const relative = decodeURIComponent(u.pathname.slice(new URL(BASE).pathname.length));
@@ -122,7 +125,7 @@ async function noNewTraffic(session, start, name) {
 }
 
 async function run() {
-  await fs.mkdir(path.join(OUT, 'proofs'), {recursive: true});
+  await fs.mkdir(OUT, {recursive: true});
   browser = await chromium.launch({channel: 'chrome', headless: !HEADED});
   report.browser = browser.version();
   report.headless = !HEADED;
@@ -147,10 +150,9 @@ async function run() {
   await noNewTraffic(a, 0, 'before consent');
   let state = await snapshot(a, 'before-consent-ja');
   check('fresh has no cookies or preference', state.cookies.length === 0 && state.pref === null);
-  await a.page.screenshot({path: path.join(OUT, 'proofs/before-consent-ja.png')});
   await a.page.locator('a.language-switch').click();
   await settle(a.page);
-  check('fresh language navigation works', new URL(a.page.url()).pathname === '/portfolio-site/en/');
+  check('fresh language navigation works', new URL(a.page.url()).pathname === '/en/');
   await reject(a);
   await a.page.reload(); await settle(a.page);
   await goto(a, 'apps/file-transfer-preflight/');
@@ -169,10 +171,10 @@ async function run() {
   await settings(c); await c.page.locator('[data-analytics-action="accept"]').click(); await settle(c.page);
   check('repeated accept does not duplicate initialization', events(c, 0, 'page_view').length === 1 && c.requests.filter(x => x.destination === 'https://www.googletagmanager.com/gtag/js').length === 1);
   state = await snapshot(c, 'accepted-ja');
-  const firstParty = state.cookies.filter(x => x.domain === 'chiba-yu94.github.io');
-  check('only expected analytics cookies created', state.cookies.length === 2 && firstParty.every(x => /^yutchi_portfolio_ga(?:_|$)/.test(x.name)));
-  check('cookies host-only scoped Secure Lax and at most 180 days', firstParty.every(x => x.path === '/portfolio-site/' && x.secure && x.sameSite === 'Lax' && x.expires > Date.now()/1000 && x.expires <= Date.now()/1000 + 180*86400 + 10));
-  check('no third-party cookies observed', state.cookies.every(x => x.domain === 'chiba-yu94.github.io'));
+  const firstParty = state.cookies.filter(x => x.domain === 'yutchiapps.com');
+  check('only expected analytics cookies created', state.cookies.length === 2 && firstParty.every(x => /^yutchi_apps_ga(?:_|$)/.test(x.name)));
+  check('cookies host-only scoped Secure Lax and at most 180 days', firstParty.every(x => x.path === '/' && x.secure && x.sameSite === 'Lax' && x.expires > Date.now()/1000 && x.expires <= Date.now()/1000 + 180*86400 + 10));
+  check('no third-party cookies observed', state.cookies.every(x => x.domain === 'yutchiapps.com'));
   const productStart = c.requests.length;
   await goto(c, 'en/apps/file-transfer-preflight/');
   await waitFor(() => events(c, productStart, 'page_view').length === 1, 'product page_view');
@@ -187,18 +189,17 @@ async function run() {
   const click = events(c, productStart, 'click')[0];
   check('approved click fields received in actual payload', click['ep.link_url'] === 'https://apps.apple.com/us/app/file-transfer-preflight/id6820943200' && click['ep.link_domain'] === 'apps.apple.com' && click['ep.outbound'] === 'true');
   await snapshot(c, 'accepted-en-product-and-click');
-  await c.page.screenshot({path: path.join(OUT, 'proofs/accepted-en-product.png')});
   const withdrawalStart = c.requests.length;
   await settings(c); await reject(c);
   await noNewTraffic(c, withdrawalStart, 'immediate withdrawal');
   state = await snapshot(c, 'withdrawn-en-product');
-  check('withdrawal preference rejected and site cookies removed', state.pref.choice === 'rejected' && state.cookies.filter(x => x.domain === 'chiba-yu94.github.io').length === 0);
+  check('withdrawal preference rejected and site cookies removed', state.pref.choice === 'rejected' && state.cookies.filter(x => x.domain === 'yutchiapps.com').length === 0);
   await goto(c, ''); await goto(c, 'en/'); await c.page.reload();
   await noNewTraffic(c, withdrawalStart, 'withdrawal navigation and reload');
   await snapshot(c, 'withdrawn-returned');
 
   const h = await isolated('fragments-and-queries');
-  for (const suffix of ['?utm_source=verification', '?qa_marker=public-test', '#unlisted-verification']) {
+  for (const suffix of ['?qa_marker=public-test', '?' + CAMPAIGN + '&qa_marker=public-test', '?utm_source=user%40example.org', '#unlisted-verification']) {
     await goto(h, suffix);
     await noNewTraffic(h, 0, 'fresh filtered ' + suffix);
     check('filtered URL does not expose consent controls: ' + suffix, await h.page.locator('#analytics-consent').count() === 0);
@@ -208,8 +209,13 @@ async function run() {
   // not initialize the runtime; test an actual page load with the allowed hash.
   await goto(h, '#main'); await h.page.reload(); await settle(h.page); await accept(h);
   check('allowed fragment is removed from collected URL', events(h, 0, 'page_view')[0].dl === BASE);
-  let filteredStart = h.requests.length;
-  await goto(h, '?utm_source=verification'); await noNewTraffic(h, filteredStart, 'accepted preference on UTM URL');
+  const campaignStart = h.requests.length;
+  await goto(h, '?' + CAMPAIGN + '#main');
+  await waitFor(() => events(h, campaignStart, 'page_view').length === 1, 'UTM page_view with saved consent');
+  check('campaign parameters survive and the anchor is omitted', events(h, campaignStart, 'page_view')[0].dl === BASE + '?' + CAMPAIGN);
+  const filteredStart = h.requests.length;
+  await goto(h, '?' + CAMPAIGN + '&qa_marker=public-test');
+  await noNewTraffic(h, filteredStart, 'accepted preference on mixed query');
   await goto(h, '#unlisted-verification'); await noNewTraffic(h, filteredStart, 'accepted preference on unknown fragment');
   await snapshot(h, 'filtered-with-existing-consent');
 
@@ -233,11 +239,11 @@ async function run() {
     for (const req of s.requests) {
       check(s.label + ': approved endpoint', req.destination === 'https://www.googletagmanager.com/gtag/js' || /^https:\/\/([a-z0-9-]+\.)*google-analytics\.com\/g\/collect$/.test(req.destination));
       if (req.collect) {
-        check(s.label + ': HTTP referrer origin only', req.referrer === 'https://chiba-yu94.github.io/');
+        check(s.label + ': HTTP referrer origin only', req.referrer === 'https://yutchiapps.com/');
         for (const data of req.params) {
-          check(s.label + ': correct real ID and fixed public page URL', data.tid === ID && data.dl?.startsWith(BASE) && !new URL(data.dl).search && !new URL(data.dl).hash);
-          check(s.label + ': approved referrer field', !data.dr || ['https://example.com', 'https://chiba-yu94.github.io'].includes(data.dr));
-          check(s.label + ': no user identifiers or private test parameters', !Object.keys(data).some(k => /^(uid|user_id|up\.|upn\.)/.test(k)) && !/qa_marker|utm_source|unlisted-verification|yutchi\.apps(%40|@)gmail/i.test(JSON.stringify(data)));
+          check(s.label + ': correct real ID and fixed public page URL', data.tid === ID && data.dl?.startsWith(BASE) && ['', '?' + CAMPAIGN].includes(new URL(data.dl).search) && !new URL(data.dl).hash);
+          check(s.label + ': approved referrer field', !data.dr || ['https://example.com', 'https://yutchiapps.com'].includes(data.dr));
+          check(s.label + ': no user identifiers or private test parameters', !Object.keys(data).some(k => /^(uid|user_id|up\.|upn\.)/.test(k)) && !/qa_marker|unlisted-verification|user(%40|@)example\.org|yutchi\.apps(%40|@)gmail/i.test(JSON.stringify(data)));
           check(s.label + ': advertising consent denied', data.gcs === 'G101' && data.npa === '1');
         }
       } else {
@@ -246,7 +252,7 @@ async function run() {
       }
     }
   }
-  check('real collection HTTP success observed', sessions.flatMap(s => s.requests).filter(x => x.collect).every(x => x.status === 204 || x.status === 200));
+  check(MODE === 'candidate' ? 'intercepted collection responded locally' : 'real collection HTTP success observed', sessions.flatMap(s => s.requests).filter(x => x.collect).every(x => x.status === 204 || x.status === 200));
   report.result = MODE === 'candidate' ? 'PASS candidate; production acceptance still requires approved deployment' : 'PASS production real-browser checks; confirm GA4 Realtime separately';
   await c.context.close(); await h.context.close(); await t.context.close();
 }
