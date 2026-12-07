@@ -67,3 +67,23 @@ For rollback, set `enabled:false`, rebuild, review, and deploy through the appro
 ## Meta
 
 No Meta Pixel, ad account, retargeting audience, or Conversions API is installed. Existing Open Graph title/description/image metadata is for sharing previews. A future advertising proposal would need separate approval, consent/privacy review, actual payload tests, and a way to disable it; Open Graph metadata does not activate advertising.
+
+## Tabiji 14-day demand test
+
+The three Tabiji LP paths share the existing consent control. A prior rejection applies on these pages. A prior acceptance from before the Tabiji disclosure requires a new opt-in on the LP before its custom events can be sent. After an opt-in, the analytics runtime sends one `tabiji_lp_view` per page load, and at most one `tabiji_cta_click` and one `tabiji_form_submit` per page load. Success means the server accepted the registration request. Turnstile, validation and storage errors produce no successful-submit event.
+
+The only custom parameters are `market`, `locale`, `route`, `utm_source`, `utm_medium`, and `utm_campaign`. Market represents the localized LP cohort (`ja`, `es`, or `en`). Route is attached only to the accepted registration event. Campaign labels use 1–64 ASCII characters, start with a letter or digit, and allow letters, digits, dots, underscores, hyphens, and tildes. Tabiji requires one value per allowed key. An unknown, malformed, or duplicate query key disables its analytics. The page-location field uses the canonical URL and UTM labels go in the custom event parameters.
+
+After production approval, check or register the needed event-scoped custom dimensions in GA4 before opening the test. Verify the three events and their parameters in Realtime or DebugView. Use a synthetic campaign and exclude it from the 14-day report.
+
+Record the public LP launch time and the acquisition start time separately, with time zone. Start the 14-day measurement window when verified LPs begin receiving planned acquisition traffic. If acquisition is ready at launch, these times can coincide. Use the same interval for every market and align the GA4 property time zone with the D1 UTC timestamps.
+
+| Metric | Source and threshold |
+| --- | --- |
+| Acquisition | GA4 Total users for `tabiji_lp_view`, target at least 300 per market |
+| Signup rate | GA4 Total users for `tabiji_form_submit` divided by GA4 Total users for `tabiji_lp_view`, target at least 5% per market |
+| Deduplicated registrations | D1 rows in the period, target at least 15 per market, reported independently |
+| CTA click rate | GA4 Total users for `tabiji_cta_click` divided by GA4 Total users for `tabiji_lp_view`, contextual |
+| Route preferences | D1 counts by route and market for the same period |
+
+The two GA4 signup-rate components come from consented traffic. GA4 acquisition may undercount actual visitors because of consent, blocking, or malformed campaign links. The GA4 signup event is an accepted request. Use Total users to avoid counting repeat events from the same GA4 user. D1 separately deduplicates on normalized email and market. Never use D1 totals as the numerator of the GA4 rate. If acquisition falls below the threshold during the measurement window, mark acquisition as unestablished. Time before planned acquisition starts provides no evidence of low demand. If only one market meets the criteria, report its MVP case on its own.

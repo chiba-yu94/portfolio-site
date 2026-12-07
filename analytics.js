@@ -9,6 +9,31 @@
     'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id', 'utm_source_platform'
   ]);
   const CAMPAIGN_VALUE = /^[\p{L}\p{M}\p{N}._~+ -]{1,100}$/u;
+  const TABIJI_PATHS = {ja: '/tabiji/', es: '/es/tabiji/', en: '/en/tabiji/'};
+  const TABIJI_CAMPAIGN_PARAMS = new Set(['utm_source', 'utm_medium', 'utm_campaign']);
+  const TABIJI_CAMPAIGN_VALUE = /^[A-Za-z0-9][A-Za-z0-9._~-]{0,63}$/;
+  const TABIJI_ROUTES = new Set(['tokaido', 'camino', 'both']);
+  const TABIJI_COPY = {
+    ja: {
+      prompt: '同意すると、Google AnalyticsでTabijiの閲覧、価格ボタンのクリック、登録の受付を計測します。選択は最長180日間保存され、いつでも変更できます。',
+      notice: 'アクセス解析とプライバシー'
+    },
+    en: {
+      prompt: 'With your permission, Google Analytics measures Tabiji page visits, pricing button clicks, and accepted signups. Your choice lasts up to 180 days and can be changed at any time.',
+      notice: 'Analytics and privacy'
+    },
+    es: {
+      prompt: 'Si das tu permiso, Google Analytics mide las visitas a Tabiji, los clics en el botón del precio y los registros recibidos. Tu elección se guarda hasta 180 días y puedes cambiarla cuando quieras.',
+      notice: 'Analítica y privacidad',
+      heading: 'Preferencias de analítica',
+      accept: 'Aceptar',
+      reject: 'Rechazar',
+      accepted: 'Has aceptado la analítica.',
+      rejected: 'Has rechazado la analítica.',
+      storageError: 'No pudimos guardar tu elección. La analítica sigue desactivada.',
+      loadError: 'No pudimos cargar la analítica. Sigue desactivada.'
+    }
+  };
   const LIFETIME = 180 * 24 * 60 * 60 * 1000;
   if (window.__yutchiAnalyticsConsentBooted) return;
   window.__yutchiAnalyticsConsentBooted = true;
@@ -18,13 +43,20 @@
     let pageLocation;
     let approvedStoreUrls;
     let locationAllowed;
+    let tabiji;
+    let tabijiParams;
     try {
       const node = document.getElementById('site-measurement-config');
       config = JSON.parse(node ? node.textContent : 'null');
       if (!config || config.enabled !== true || config.account_settings_reviewed !== true) return;
       if (window.location.origin !== ORIGIN || !window.location.pathname.startsWith(SCOPE)) return;
       if (!/^G-[A-Z0-9]{10}$/.test(config.measurement_id) || /^(G-XXXXXXXXXX|G-0000000000)$/.test(config.measurement_id)) return;
-      if (config.consent_version !== 1 || !['ja', 'en'].includes(config.language)) return;
+      tabiji = typeof config.tabiji_market === 'string' &&
+        Object.hasOwn(TABIJI_PATHS, config.language) &&
+        config.tabiji_market === config.language &&
+        config.canonical_url === ORIGIN + TABIJI_PATHS[config.language];
+      if (config.tabiji_market !== undefined && !tabiji) return;
+      if (config.consent_version !== 1 || !(tabiji || ['ja', 'en'].includes(config.language))) return;
       if (typeof config.page_title !== 'string' || !config.page_title.trim() || config.page_title.length > 300) return;
       if (!Array.isArray(config.allowed_hashes) || !config.allowed_hashes.every(id => typeof id === 'string' && /^[A-Za-z0-9_:.-]{1,128}$/.test(id))) return;
       if (!Array.isArray(config.app_store_urls) || config.app_store_urls.length > 64) return;
@@ -58,7 +90,9 @@
         for (const [name, value] of new URLSearchParams(search)) {
           // A visitor query can contain personal data. Allow only campaign labels
           // and stop collection for mixed, duplicated or malformed parameters.
-          if (!CAMPAIGN_PARAMS.has(name) || target.searchParams.has(name) || !CAMPAIGN_VALUE.test(value) || value.trim() !== value) return null;
+          const allowed = tabiji ? TABIJI_CAMPAIGN_PARAMS : CAMPAIGN_PARAMS;
+          const pattern = tabiji ? TABIJI_CAMPAIGN_VALUE : CAMPAIGN_VALUE;
+          if (!allowed.has(name) || target.searchParams.has(name) || !pattern.test(value) || value.trim() !== value) return null;
           target.searchParams.append(name, value);
         }
         return target.href.length <= 1000 ? target.href : null;
@@ -66,6 +100,10 @@
       pageLocation = validatedPageLocation();
       if (!pageLocation) return;
       locationAllowed = () => validatedPageLocation() === pageLocation;
+      if (tabiji) {
+        tabijiParams = {market: config.tabiji_market, locale: config.language};
+        for (const [name, value] of new URL(pageLocation).searchParams) tabijiParams[name] = value;
+      }
     } catch (_) {
       return;
     }
@@ -73,6 +111,8 @@
     const disableKey = 'ga-disable-' + config.measurement_id;
     window[disableKey] = true;
     const ja = config.language === 'ja';
+    const copy = tabiji ? TABIJI_COPY[config.language] : {};
+    const tabijiEvents = new Map();
     const settings = Array.from(document.querySelectorAll('[data-analytics-settings]'));
     let loading = false;
     let initialized = false;
@@ -94,6 +134,7 @@
       try { value = JSON.parse(raw); } catch (_) { return null; }
       const now = Date.now();
       if (!value || value.version !== config.consent_version || !['accepted', 'rejected'].includes(value.choice)) return null;
+      if (tabiji && value.choice === 'accepted' && value.tabiji !== true) return null;
       if (!Number.isSafeInteger(value.expires_at) || value.expires_at <= now || value.expires_at > now + LIFETIME + 5000) return null;
       return value;
     }
@@ -133,8 +174,8 @@
       panel.hidden = false;
       status.textContent = preference
         ? (preference.choice === 'accepted'
-          ? (ja ? '現在の設定：同意しています。' : 'Current choice: accepted.')
-          : (ja ? '現在の設定：拒否しています。' : 'Current choice: rejected.'))
+          ? (copy.accepted || (ja ? '現在の設定：同意しています。' : 'Current choice: accepted.'))
+          : (copy.rejected || (ja ? '現在の設定：拒否しています。' : 'Current choice: rejected.')))
         : '';
       if (focus) heading.focus();
     }
@@ -152,9 +193,9 @@
       stop();
       if (panel) {
         panel.hidden = false;
-        status.textContent = ja
+        status.textContent = copy.storageError || (ja
           ? '選択を保存できないため、アクセス解析は無効のままです。'
-          : 'Your choice could not be saved. Analytics remains off.';
+          : 'Your choice could not be saved. Analytics remains off.');
       }
     }
 
@@ -181,7 +222,7 @@
         if (source.protocol === 'https:' || source.protocol === 'http:') referrer = source.origin;
       } catch (_) { /* No usable public referrer. */ }
       const defaults = {
-        page_location: pageLocation,
+        page_location: tabiji ? new URL(pageLocation).origin + TABIJI_PATHS[config.language] : pageLocation,
         page_title: config.page_title,
         page_referrer: referrer,
         allow_google_signals: false,
@@ -224,7 +265,7 @@
         // Enhanced measurement is disabled in the property; only approved links
         // below get a click event. Never send link text or arbitrary href values.
         window.gtag('config', config.measurement_id, Object.assign({}, defaults, {
-          send_page_view: true,
+          send_page_view: !tabiji,
           cookie_prefix: COOKIE_PREFIX,
           cookie_domain: 'none',
           cookie_path: SCOPE,
@@ -232,6 +273,10 @@
           cookie_expires: Math.max(1, Math.floor((latest.expires_at - Date.now()) / 1000)),
           cookie_update: false
         }));
+        if (tabiji) {
+          window.gtag('event', 'tabiji_lp_view', tabijiParams);
+          for (const [name, params] of tabijiEvents) window.gtag('event', name, params);
+        }
         scheduleExpiry(latest);
       };
       loader.onerror = () => {
@@ -241,9 +286,9 @@
         loading = false;
         clearCookies();
         show(preference, false);
-        status.textContent = ja
+        status.textContent = copy.loadError || (ja
           ? 'アクセス解析を読み込めませんでした。計測は無効のままです。'
-          : 'Analytics could not load. Measurement remains off.';
+          : 'Analytics could not load. Measurement remains off.');
       };
       document.head.appendChild(loader);
     }
@@ -251,6 +296,7 @@
     function choose(choice) {
       if (choice === 'rejected') window[disableKey] = true;
       const preference = {choice, version: config.consent_version, expires_at: Date.now() + LIFETIME};
+      if (tabiji && choice === 'accepted') preference.tabiji = true;
       try {
         window.localStorage.setItem(KEY, JSON.stringify(preference));
         const saved = readPreference();
@@ -287,18 +333,22 @@
     panel.id = 'analytics-consent';
     panel.setAttribute('role', 'region');
     panel.setAttribute('aria-labelledby', 'analytics-consent-title');
-    heading = element('h2', '', ja ? 'アクセス解析の設定' : 'Analytics preferences');
+    heading = element('h2', '', copy.heading || (ja ? 'アクセス解析の設定' : 'Analytics preferences'));
     heading.id = 'analytics-consent-title';
     heading.tabIndex = -1;
     panel.appendChild(heading);
-    panel.appendChild(element('p', '', ja
+    panel.appendChild(element('p', '', copy.prompt || (ja
       ? '同意すると、Google Analyticsでページ閲覧とApp Storeリンクのクリックを計測します。拒否した場合は読み込みません。選択は180日間保存し、いつでも変更できます。'
-      : 'With your permission, Google Analytics measures page visits and App Store link clicks. It does not load if you reject. Your choice lasts 180 days and can be changed at any time.'));
-    const notice = element('a', 'analytics-notice', ja ? 'Webサイトのプライバシーについて' : 'Website privacy notice');
-    notice.href = SCOPE + (ja ? '' : 'en/') + 'privacy-policies/#website-privacy';
+      : 'With your permission, Google Analytics measures page visits and App Store link clicks. It does not load if you reject. Your choice lasts 180 days and can be changed at any time.')));
+    const notice = element('a', 'analytics-notice', copy.notice || (ja ? 'Webサイトのプライバシーについて' : 'Website privacy notice'));
+    notice.href = tabiji ? '#tabiji-analytics-privacy' : SCOPE + (ja ? '' : 'en/') + 'privacy-policies/#website-privacy';
     panel.appendChild(notice);
     const actions = element('div', 'analytics-consent-actions');
-    [['accept', 'accepted', ja ? '同意する' : 'Accept'], ['reject', 'rejected', ja ? '拒否する' : 'Reject']].forEach(([action, choice, label]) => {
+    const choices = [
+      ['accept', 'accepted', copy.accept || (ja ? '同意する' : 'Accept')],
+      ['reject', 'rejected', copy.reject || (ja ? '拒否する' : 'Reject')]
+    ];
+    choices.forEach(([action, choice, label]) => {
       const button = element('button', 'analytics-choice', label);
       button.type = 'button';
       button.setAttribute('data-analytics-action', action);
@@ -327,12 +377,37 @@
     window.addEventListener('pageshow', reconcile);
     window.addEventListener('hashchange', reconcile);
     window.addEventListener('popstate', reconcile);
-    document.addEventListener('click', event => {
-      if (!initialized || withdrawn || failed || window[disableKey]) return;
-      if (!locationAllowed()) { stop(); return; }
+    function canTrack(allowLoading = false) {
+      const ready = initialized && !window[disableKey];
+      if ((!ready && !(allowLoading && loading)) || withdrawn || failed) return false;
+      if (!locationAllowed()) { stop(); return false; }
       let current;
-      try { current = readPreference(); } catch (_) { storageFailure(); return; }
-      if (!current || current.choice !== 'accepted') { stop(); return; }
+      try { current = readPreference(); } catch (_) { storageFailure(); return false; }
+      if (current && current.choice === 'accepted') return true;
+      stop();
+      return false;
+    }
+
+    function trackTabiji(name, route) {
+      if (!canTrack(true) || tabijiEvents.has(name)) return;
+      const params = {...tabijiParams};
+      if (route !== undefined) params.route = route;
+      tabijiEvents.set(name, params);
+      if (initialized) window.gtag('event', name, params);
+    }
+
+    if (tabiji) {
+      document.addEventListener('click', event => {
+        if (event.target?.closest?.('[data-tabiji-cta]')) trackTabiji('tabiji_cta_click');
+      }, {capture: true});
+      document.addEventListener('tabiji:signup', event => {
+        if (event.detail === null) trackTabiji('tabiji_form_submit');
+        else if (TABIJI_ROUTES.has(event.detail)) trackTabiji('tabiji_form_submit', event.detail);
+      });
+    }
+
+    document.addEventListener('click', event => {
+      if (tabiji || !canTrack()) return;
       const anchor = event.target && typeof event.target.closest === 'function' ? event.target.closest('a[href]') : null;
       if (!anchor) return;
       let target;

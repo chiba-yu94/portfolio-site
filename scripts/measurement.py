@@ -48,7 +48,7 @@ def campaign_url(settings, product, region):
     return settings['apple_campaign_links'].get(product['id'], {}).get(region, {}).get('url', product['store_urls'][region])
 
 
-def measurement_head(settings, lang, canonical, title, body, products):
+def measurement_head(settings, lang, canonical, title, body, products, *, tabiji=False):
     # Only fixed generated values enter this config; visitor URL/query data never does.
     catalog_urls = {campaign_url(settings, p, region) for p in products for region in p['store_urls']}
     body_links = {html.unescape(href) for href in re.findall(r'\bhref="([^"]+)"', body)}
@@ -56,6 +56,9 @@ def measurement_head(settings, lang, canonical, title, body, products):
     config = dict(settings['analytics'], canonical_url=canonical, page_title=title, language=lang,
                   allowed_hashes=sorted({'main', *re.findall(r'\bid="([^"]+)"', body)}),
                   app_store_urls=approved)
+    if tabiji:
+        config['tabiji_market'] = lang
+        config['allowed_hashes'].append('tabiji-analytics-privacy')
     encoded = json.dumps(config, ensure_ascii=False).replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
     return '<meta name="referrer" content="origin"><script id="site-measurement-config" type="application/json">' + encoded + '</script><script src="/analytics.js" defer></script>'
 

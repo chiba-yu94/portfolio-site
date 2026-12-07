@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">
+<title>Yutchi Apps</title><meta name="robots" content="noindex"><link rel="canonical" href="https://yutchiapps.com/en/tabiji/">
+<script>const target = new URL(document.querySelector('link[rel="canonical"]').href);
+const search = new URLSearchParams(location.search);
+for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
+  const values = search.getAll(key);
+  if (values.length === 1 && /^[A-Za-z0-9][A-Za-z0-9._~-]{0,63}$/.test(values[0])) target.searchParams.set(key, values[0]);
+}
+location.replace(target.href);</script>
+<meta http-equiv="refresh" content="0; url=https://yutchiapps.com/en/tabiji/">
+</head><body><p><a href="https://yutchiapps.com/en/tabiji/">Open this page on Yutchi Apps</a></p></body></html>

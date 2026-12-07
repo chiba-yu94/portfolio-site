@@ -17,6 +17,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree
 from measurement import load_settings, campaign_url
 from check_cloudflare import GUIDE_PATHS
+from tabiji import TABIJI_PATHS
 
 
 SITE_URL = "https://yutchiapps.com/"
@@ -313,7 +314,7 @@ class Checker:
             except (OSError, ValueError) as exc:
                 self.errors.append(f"{relative}: cannot parse HTML ({exc})")
         self.expect(bool(self.pages), "no generated index.html pages found; run scripts/build.py")
-        for route in ("", *LEGACY_ROUTES):
+        for route in ("", *LEGACY_ROUTES, *TABIJI_PATHS.values()):
             self.expect((self.output / route / "index.html").resolve() in self.pages, f"legacy route missing: /{route}")
 
     def canonical_for(self, doc):
@@ -334,9 +335,10 @@ class Checker:
         return target, unquote(parsed.fragment)
 
     def check_json_ld(self, doc, label):
-        self.expect(bool(doc.json_ld), f"{label}: JSON-LD missing")
-        product = None
         _, route = self.canonical_for(doc)
+        if route not in TABIJI_PATHS.values():
+            self.expect(bool(doc.json_ld), f"{label}: JSON-LD missing")
+        product = None
         plain_route = route.removeprefix("en/")
         region = "us" if route.startswith("en/") else "jp"
         for item in self.products:
@@ -377,21 +379,31 @@ class Checker:
         for doc in self.pages.values():
             label = doc.path.relative_to(self.output).as_posix()
             canonical, route = self.canonical_for(doc)
-            lang = "en" if route.startswith("en/") else "ja"
+            tabiji_lang = next((lang for lang, path in TABIJI_PATHS.items() if route == path), None)
+            lang = tabiji_lang or ("en" if route.startswith("en/") else "ja")
             plain = route.removeprefix("en/")
+            alternates = {code: SITE_URL + path for code, path in TABIJI_PATHS.items()} if tabiji_lang else {
+                "ja": SITE_URL + plain, "en": SITE_URL + "en/" + plain,
+            }
+            alternates["x-default"] = alternates["ja"]
             self.expect(doc.lang == [lang], f"{label}: html lang must be {lang}")
             self.expect(doc.title_count == 1 and bool(doc.title), f"{label}: one nonempty title required")
             self.expect(doc.title not in titles, f"{label}: duplicate title also used by {titles.get(doc.title)}")
             titles[doc.title] = label
             self.expect(len(doc.descriptions) == 1 and bool(doc.descriptions[0].strip()), f"{label}: one nonempty meta description required")
             self.expect(doc.canonicals == [canonical], f"{label}: canonical must be {canonical}")
-            for alternate, expected in (("ja", SITE_URL + plain), ("en", SITE_URL + "en/" + plain), ("x-default", SITE_URL + plain)):
+            self.expect(set(doc.alternates) == set(alternates), f"{label}: incorrect hreflang set")
+            for alternate, expected in alternates.items():
                 self.expect(doc.alternate_counts[alternate] == 1 and doc.alternates.get(alternate) == expected, f"{label}: invalid {alternate} hreflang")
                 try:
                     target, _ = self.resolve_reference(canonical, expected)
                     self.expect(target in self.pages, f"{label}: hreflang target is missing: {expected}")
                 except ValueError as exc:
                     self.errors.append(f"{label}: invalid hreflang path ({exc})")
+            if tabiji_lang:
+                self.expect('<meta name="robots" content="noindex">' in doc.raw, f"{label}: Tabiji must be noindex")
+                self.expect(f'<meta property="og:url" content="{canonical}">' in doc.raw, f"{label}: incorrect OG canonical")
+                self.expect('action="/api/tabiji/signup" method="post"' in doc.raw, f"{label}: signup must use POST")
             # Imported guides retain their original heading markup.
             if route not in GUIDE_PATHS:
                 self.expect(doc.tags["h1"] == 1, f"{label}: exactly one h1 required")
@@ -435,13 +447,15 @@ class Checker:
             self.expect(path in self.manifest_paths, f"rendered image missing from asset manifest: {path}")
 
     def check_search_files(self):
-        expected = {self.canonical_for(doc)[0] for doc in self.pages.values()}
+        expected = {self.canonical_for(doc)[0] for doc in self.pages.values()} - {
+            SITE_URL + path for path in TABIJI_PATHS.values()
+        }
         try:
             xml = ElementTree.parse(self.output / "sitemap.xml")
             namespace = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
             urls = [node.text for node in xml.findall("s:url/s:loc", namespace)]
             self.expect(len(urls) == len(set(urls)), "sitemap: duplicate URLs")
-            self.expect(set(urls) == expected, "sitemap: URLs must match every generated canonical exactly")
+            self.expect(set(urls) == expected, "sitemap: URLs must match the indexable generated canonicals exactly")
         except (OSError, ElementTree.ParseError) as exc:
             self.errors.append(f"sitemap.xml: cannot parse sitemap ({exc})")
         try:
@@ -477,6 +491,8 @@ class Checker:
                 config = json.loads(configs[0])
                 self.expect(config['canonical_url'] == canonical and config['page_title'] == doc.title, f"{doc.path}: fixed measurement page metadata mismatch")
                 self.expect(config['language'] == doc.lang[0], f"{doc.path}: measurement language mismatch")
+                tabiji_market = doc.lang[0] if route in TABIJI_PATHS.values() else None
+                self.expect(config.get('tabiji_market') == tabiji_market, f"{doc.path}: incorrect Tabiji measurement scope")
                 self.expect(all(config.get(k) == v for k, v in settings['analytics'].items()), f"{doc.path}: stale analytics switches/ID")
                 page_store_links = {urljoin(canonical, href) for href in re.findall(r'\bhref="([^"]+)"', doc.raw)}
                 from html import unescape
@@ -508,7 +524,11 @@ class Checker:
             doc = Document(self.root / name, raw)
             self.expect(doc.canonicals == [target], f"{name}: incorrect legacy canonical")
             self.expect(f'<meta http-equiv="refresh" content="0; url={target}">' in raw, f"{name}: missing legacy meta refresh")
-            self.expect('location.replace(' in raw and 'location.search + location.hash' in raw, f"{name}: missing legacy JavaScript redirect")
+            if route in TABIJI_PATHS.values():
+                self.expect('<meta name="robots" content="noindex">' in raw and 'location.replace(target.href)' in raw,
+                            f"{name}: Tabiji redirect must stay noindex with a sanitized redirect")
+            else:
+                self.expect('location.replace(' in raw and 'location.search + location.hash' in raw, f"{name}: missing legacy JavaScript redirect")
             self.expect(doc.tags['script'] == 1 and doc.references == [('link', 'href', target), ('a', 'href', target)], f"{name}: unexpected legacy resources")
             self.expect('analytics' not in raw and 'G-74EBNQ9ZC0' not in raw, f"{name}: legacy page must not load analytics")
         for name in ('sitemap.xml', 'robots.txt'):

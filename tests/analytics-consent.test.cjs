@@ -435,3 +435,87 @@ test('rejected and withdrawn consent never emits outbound clicks', () => {
   withdrawn.link(STORE).click();
   assert.equal(withdrawn.commands().length, before);
 });
+
+function tabijiFixture(options = {}) {
+  const canonical = ORIGIN + '/es/tabiji/';
+  return fixture({
+    href: canonical,
+    ...options,
+    config: {
+      canonical_url: canonical, page_title: 'Tabiji', language: 'es', tabiji_market: 'es',
+      allowed_hashes: ['tabiji-analytics-privacy'], app_store_urls: [],
+      ...options.config,
+    },
+  });
+}
+
+function tabijiCta(env) {
+  const cta = env.document.createElement('button');
+  cta.setAttribute('data-tabiji-cta', '');
+  env.document.body.appendChild(cta);
+  return cta;
+}
+
+test('Tabiji Spanish consent preserves prior rejection and scopes older acceptance', () => {
+  const previousAcceptance = tabijiFixture({stored: preference('accepted')});
+  noCollection(previousAcceptance);
+  assert.equal(previousAcceptance.document.querySelector('[data-analytics-action="accept"]').textContent, 'Aceptar');
+  const rejected = tabijiFixture({stored: preference('rejected')});
+  tabijiCta(rejected).click();
+  rejected.document.dispatchEvent({type: 'tabiji:signup', detail: 'camino'});
+  noCollection(rejected);
+});
+
+test('Tabiji measures only the three events with typed fields after consent', () => {
+  const href = ORIGIN + '/es/tabiji/?utm_source=community&utm_medium=post&utm_campaign=tabiji-es';
+  const env = tabijiFixture({href});
+  const cta = tabijiCta(env);
+  cta.click();
+  env.document.dispatchEvent({type: 'tabiji:signup', detail: 'both'});
+  noCollection(env);
+
+  env.action('accept');
+  cta.click();
+  env.document.dispatchEvent({type: 'tabiji:signup', detail: {route: 'both', email: 'private@example.test'}});
+  env.document.dispatchEvent({type: 'tabiji:signup', detail: 'camino'});
+  env.load();
+  env.load();
+  cta.click();
+  env.document.dispatchEvent({type: 'tabiji:signup', detail: 'both'});
+  env.link(STORE).click();
+  const params = {market: 'es', locale: 'es', utm_source: 'community', utm_medium: 'post', utm_campaign: 'tabiji-es'};
+  const sends = env.commands().filter(command => command[0] === 'event');
+  assert.deepEqual(sends, [
+    ['event', 'tabiji_lp_view', params],
+    ['event', 'tabiji_cta_click', params],
+    ['event', 'tabiji_form_submit', {...params, route: 'camino'}],
+  ]);
+  const settings = env.commands().find(command => command[0] === 'config')[2];
+  assert.equal(settings.send_page_view, false);
+  assert.equal(settings.page_location, ORIGIN + '/es/tabiji/');
+  assert.ok(!JSON.stringify(env.commands()).includes('private@example'));
+  assert.equal(JSON.parse(env.storage.get(KEY)).tabiji, true);
+  env.storageEvent(preference('rejected'));
+  env.document.dispatchEvent({type: 'tabiji:signup', detail: 'camino'});
+  assert.deepEqual(env.commands().filter(command => command[0] === 'event'), sends);
+});
+
+test('Tabiji fails closed on unapproved, duplicated, long, or email-like campaign labels', () => {
+  for (const query of [
+    'email=private%40example.test',
+    'utm_source=private%40example.test',
+    'utm_source=a&utm_source=b',
+    'utm_term=unsupported',
+    'utm_medium=foo%20bar',
+    'utm_campaign=' + 'a'.repeat(65),
+  ]) {
+    noCollection(tabijiFixture({
+      href: ORIGIN + '/es/tabiji/?' + query,
+      stored: preference('accepted', {tabiji: true}),
+    }));
+  }
+  noCollection(tabijiFixture({
+    stored: preference('accepted', {tabiji: true}),
+    config: {tabiji_market: 'en'},
+  }));
+});

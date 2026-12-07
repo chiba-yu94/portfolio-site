@@ -7,6 +7,7 @@ import json
 import re
 from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree
+from tabiji import TABIJI_PATHS
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'dist-cloudflare'
@@ -121,9 +122,11 @@ def check():
     policy = OUT / 'itsutsuki/privacy/index.html'
     assert policy in pages and '/portfolio-site/' not in policy.read_text()
     assert len(urls) == 38 and {BASE + route for route in GUIDE_PATHS} <= urls
-    assert urls == {listed_url(p) for p in pages - {policy}}
+    tabiji_pages = {OUT / route / 'index.html' for route in TABIJI_PATHS.values()}
+    assert tabiji_pages <= pages
+    assert urls == {listed_url(p) for p in pages - {policy} - tabiji_pages}
     expected_files = {str(p.relative_to(OUT)) for p in pages} | ASSETS | {
-        'sitemap.xml', 'robots.txt', 'site.js', 'analytics.js', 'styles.css', '_redirects',
+        'sitemap.xml', 'robots.txt', 'site.js', 'analytics.js', 'styles.css', 'tabiji.js', '_redirects',
     }
     assert expected_files == {str(p.relative_to(OUT)) for p in OUT.rglob('*') if p.is_file()}
     products_by_route = {
@@ -144,10 +147,15 @@ def check():
         if p != policy:
             assert sum(tag == 'h1' for tag, _ in page.tags) == 1, p
             assert [a.get('href') for tag, a in page.tags if tag == 'link' and a.get('rel') == 'canonical'] == [canon], p
-            ja = canon.replace(BASE + 'en/', BASE, 1)
-            assert {a['hreflang']: a['href'] for tag, a in page.tags if tag == 'link' and 'hreflang' in a} == {
-                'ja': ja, 'en': BASE + 'en/' + ja.removeprefix(BASE), 'x-default': ja,
-            }, p
+            if p in tabiji_pages:
+                alternates = {lang: BASE + path for lang, path in TABIJI_PATHS.items()}
+                assert [a.get('content') for tag, a in page.tags if tag == 'meta' and a.get('name') == 'robots'] == ['noindex'], p
+                assert not page.structured_data, p
+            else:
+                ja = canon.replace(BASE + 'en/', BASE, 1)
+                alternates = {'ja': ja, 'en': BASE + 'en/' + ja.removeprefix(BASE)}
+            alternates['x-default'] = alternates['ja']
+            assert {a['hreflang']: a['href'] for tag, a in page.tags if tag == 'link' and 'hreflang' in a} == alternates, p
             guide = canon.removeprefix(BASE) in GUIDE_PATHS
             route = canon.removeprefix(BASE)
             if route in ('', 'en/'):
@@ -182,7 +190,7 @@ def check():
     assert len({source for source, _, _ in redirects}) == len(redirects) == 43
     assert {target.lstrip('/') for source, target, status in redirects[3:] if status == '301'} == GUIDE_PATHS - {
         'en/apps/signals/support/', 'en/apps/signals/privacy/'}
-    print('PASS: 38 canonical pages, two localized MataneNote quick starts and home entries, product structured data and workflows, 16 untracked guide/policy pages, local links and anchors, scoped redirects, runtime-only package.')
+    print('PASS: 38 sitemap pages, 3 noindex Tabiji pages, two localized MataneNote quick starts and home entries, product structured data and workflows, 16 untracked guide/policy pages, local links and anchors, scoped redirects, runtime-only package.')
 
 
 if __name__ == '__main__':

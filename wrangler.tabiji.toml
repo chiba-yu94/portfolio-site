@@ -1,0 +1,16 @@
+name = "yutchi-tabiji-signup"
+main = "workers/tabiji-signup.mjs"
+compatibility_date = "2026-11-20"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "yutchiapps.com/api/tabiji/*", zone_name = "yutchiapps.com" }]
+
+[observability]
+enabled = false
+
+[[d1_databases]]
+binding = "TABIJI_DB"
+database_name = "tabiji-interest"
+# Replace only after production approval and D1 creation.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations/tabiji"

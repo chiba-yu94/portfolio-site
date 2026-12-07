@@ -5,9 +5,12 @@ from pathlib import Path
 import argparse
 import html
 import json
+import os
+import re
 import shutil
 from urllib.parse import quote
 from measurement import load_settings, campaign_url, measurement_head, settings_button, privacy_notice
+from tabiji import TABIJI_PATHS, render_tabiji
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = 'https://yutchiapps.com'
@@ -15,8 +18,14 @@ parser = argparse.ArgumentParser(description=__doc__)
 mode = parser.add_mutually_exclusive_group()
 mode.add_argument('--cloudflare', dest='legacy_redirects', action='store_false', help='Build the production Cloudflare assets (default).')
 mode.add_argument('--legacy-redirects', action='store_true', help='Also update GitHub Pages redirect HTML in the repository root.')
+parser.add_argument('--tabiji-preview', action='store_true', help='Use the Turnstile dummy sitekey for local Tabiji preview.')
 parser.set_defaults(legacy_redirects=False)
 args = parser.parse_args()
+site_key = os.environ.get('TABIJI_TURNSTILE_SITE_KEY', '')
+if site_key and (not re.fullmatch(r'[A-Za-z0-9_-]{10,100}', site_key) or re.fullmatch(r'[123]x0{15,}[A-Z]{2}', site_key)):
+    parser.error('Use an actual Tabiji Turnstile sitekey or --tabiji-preview locally.')
+if args.tabiji_preview:
+    site_key = '1x00000000000000000000AA'
 OUT = ROOT / 'dist-cloudflare'
 if OUT.exists():
     shutil.rmtree(OUT)
@@ -238,6 +247,15 @@ for lang in ('ja', 'en'):
     body = f'''<article class="container legal-page"><a class="breadcrumb" href="{url(route(lang, 'privacy-policies/'))}">← {text(lang, 'ポリシー一覧', 'All privacy policies')}</a><span class="eyebrow">MATANENOTE</span><h1>{text(lang, 'またねノート<br>プライバシーポリシー', 'MataneNote<br>Privacy policy')}</h1><p>{text(lang, 'またねノート（以下、「本アプリ」）は、ユーザー体験の提供に必要な範囲でのみ情報を取り扱います。', 'MataneNote (the “app”) handles information only to the extent necessary to provide the user experience.')}</p>{''.join('<section><h2>' + text(lang, ja, en) + '</h2><p>' + text(lang, jp, eng) + '</p></section>' for ja, en, jp, eng in clauses)}<section><h2>{text(lang, '5. お問い合わせ', '5. Contact')}</h2><p>{text(lang, '本ポリシーに関するお問い合わせは、以下までご連絡ください。', 'For questions about this policy, please contact:')}<br><a href="mailto:{CONTACT}">{CONTACT}</a></p></section><p class="fine">{text(lang, '制定日：2026年3月22日。2026年10月26日：お問い合わせ先のみ変更。情報の取り扱いに関する内容は変更していません。', 'Established March 22, 2026. October 26, 2026: support contact updated only; data handling provisions remain unchanged. This is a translation of the Japanese policy.')}</p></article>'''
     shell(lang, 'privacy/', text(lang, 'またねノート プライバシーポリシー', 'MataneNote privacy policy') + ' | Yutchi Apps', text(lang, 'またねノートの既存プライバシーポリシー。情報の取得・利用目的・外部送信・第三者提供・お問い合わせについて。', 'MataneNote’s privacy policy: information handled, purposes of use, external transmission, third-party provision, and contact information.'), body, active='privacy-policies/')
 
+tabiji_copy = json.loads((ROOT / 'data/tabiji.json').read_text())
+for lang, path in TABIJI_PATHS.items():
+    destination = OUT / path / 'index.html'
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(render_tabiji(
+        lang, tabiji_copy[lang], BASE, CONTACT, site_key, SETTINGS, PRODUCTS,
+    ))
+    PAGES.append(path)
+
 legacy_routes = (*PAGES, STANDALONE_ROUTE)
 
 for product in PRODUCTS:
@@ -269,7 +287,7 @@ for p in PRODUCTS:
     if preview := p.get('upcoming_release'):
         assets.add(preview['icon'])
         assets.update(shot['src'] for shots in preview['screenshots'].values() for shot in shots)
-for name in sorted(assets | {'site.js', 'analytics.js', 'styles.css'}):
+for name in sorted(assets | {'site.js', 'analytics.js', 'styles.css', 'tabiji.js'}):
     target = OUT / name
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ROOT / name, target)
@@ -291,23 +309,33 @@ redirects.extend([
     '/signals-support/privacy.html /apps/signals/privacy/ 301',
 ])
 (OUT / '_redirects').write_text('\n'.join(redirects) + '\n')
-(OUT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + '\n'.join(f'<url><loc>{BASE}/{p}</loc></url>' for p in PAGES) + '\n</urlset>\n')
+(OUT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + '\n'.join(f'<url><loc>{BASE}/{p}</loc></url>' for p in PAGES if p not in TABIJI_PATHS.values()) + '\n</urlset>\n')
 (OUT / 'robots.txt').write_text(f'User-agent: *\nAllow: /\n\nUser-agent: OAI-SearchBot\nAllow: /\n\nSitemap: {BASE}/sitemap.xml\n')
-print(f'Rendered {len(PAGES)} bilingual static pages.')
+print(f'Rendered {len(PAGES)} static pages including {len(TABIJI_PATHS)} noindex Tabiji pages.')
 
 if args.legacy_redirects:
     for path in legacy_routes:
-        lang = 'en' if path.startswith('en/') else 'ja'
+        tabiji_lang = next((lang for lang, tabiji_path in TABIJI_PATHS.items() if path == tabiji_path), None)
+        lang = tabiji_lang or ('en' if path.startswith('en/') else 'ja')
         target = BASE + '/' + path
-        message = text(lang, 'Yutchi Apps の新しいページを開く', 'Open this page on Yutchi Apps')
+        message = 'Abrir esta página en Yutchi Apps' if lang == 'es' else text(
+            lang, 'Yutchi Apps の新しいページを開く', 'Open this page on Yutchi Apps')
+        robots = '<meta name="robots" content="noindex">' if tabiji_lang else ''
+        redirect = """const target = new URL(document.querySelector('link[rel="canonical"]').href);
+const search = new URLSearchParams(location.search);
+for (const key of ['utm_source', 'utm_medium', 'utm_campaign']) {
+  const values = search.getAll(key);
+  if (values.length === 1 && /^[A-Za-z0-9][A-Za-z0-9._~-]{0,63}$/.test(values[0])) target.searchParams.set(key, values[0]);
+}
+location.replace(target.href);""" if tabiji_lang else """location.replace(document.querySelector('link[rel="canonical"]').href + location.search + location.hash);"""
         token = SETTINGS.get('google_site_verification') if not path else ''
         verification = f'<meta name="google-site-verification" content="{esc(token)}">' if token else ''
         destination = ROOT / path / 'index.html'
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(f'''<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">
-<title>Yutchi Apps</title>{verification}<link rel="canonical" href="{target}">
-<script>location.replace(document.querySelector('link[rel="canonical"]').href + location.search + location.hash);</script>
+<title>Yutchi Apps</title>{verification}{robots}<link rel="canonical" href="{target}">
+<script>{redirect}</script>
 <meta http-equiv="refresh" content="0; url={target}">
 </head><body><p><a href="{target}">{message}</a></p></body></html>
 ''')
