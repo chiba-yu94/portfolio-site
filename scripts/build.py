@@ -21,7 +21,8 @@ mode.add_argument('--legacy-redirects', action='store_true', help='Also update G
 parser.add_argument('--tabiji-preview', action='store_true', help='Use the Turnstile dummy sitekey for local Tabiji preview.')
 parser.set_defaults(legacy_redirects=False)
 args = parser.parse_args()
-site_key = os.environ.get('TABIJI_TURNSTILE_SITE_KEY', '')
+tabiji_copy = json.loads((ROOT / 'data/tabiji.json').read_text())
+site_key = os.environ.get('TABIJI_TURNSTILE_SITE_KEY', tabiji_copy['turnstile_site_key'])
 if site_key and (not re.fullmatch(r'[A-Za-z0-9_-]{10,100}', site_key) or re.fullmatch(r'[123]x0{15,}[A-Z]{2}', site_key)):
     parser.error('Use an actual Tabiji Turnstile sitekey or --tabiji-preview locally.')
 if args.tabiji_preview:
@@ -247,7 +248,6 @@ for lang in ('ja', 'en'):
     body = f'''<article class="container legal-page"><a class="breadcrumb" href="{url(route(lang, 'privacy-policies/'))}">← {text(lang, 'ポリシー一覧', 'All privacy policies')}</a><span class="eyebrow">MATANENOTE</span><h1>{text(lang, 'またねノート<br>プライバシーポリシー', 'MataneNote<br>Privacy policy')}</h1><p>{text(lang, 'またねノート（以下、「本アプリ」）は、ユーザー体験の提供に必要な範囲でのみ情報を取り扱います。', 'MataneNote (the “app”) handles information only to the extent necessary to provide the user experience.')}</p>{''.join('<section><h2>' + text(lang, ja, en) + '</h2><p>' + text(lang, jp, eng) + '</p></section>' for ja, en, jp, eng in clauses)}<section><h2>{text(lang, '5. お問い合わせ', '5. Contact')}</h2><p>{text(lang, '本ポリシーに関するお問い合わせは、以下までご連絡ください。', 'For questions about this policy, please contact:')}<br><a href="mailto:{CONTACT}">{CONTACT}</a></p></section><p class="fine">{text(lang, '制定日：2026年3月22日。2026年10月26日：お問い合わせ先のみ変更。情報の取り扱いに関する内容は変更していません。', 'Established March 22, 2026. October 26, 2026: support contact updated only; data handling provisions remain unchanged. This is a translation of the Japanese policy.')}</p></article>'''
     shell(lang, 'privacy/', text(lang, 'またねノート プライバシーポリシー', 'MataneNote privacy policy') + ' | Yutchi Apps', text(lang, 'またねノートの既存プライバシーポリシー。情報の取得・利用目的・外部送信・第三者提供・お問い合わせについて。', 'MataneNote’s privacy policy: information handled, purposes of use, external transmission, third-party provision, and contact information.'), body, active='privacy-policies/')
 
-tabiji_copy = json.loads((ROOT / 'data/tabiji.json').read_text())
 for lang, path in TABIJI_PATHS.items():
     destination = OUT / path / 'index.html'
     destination.parent.mkdir(parents=True, exist_ok=True)
