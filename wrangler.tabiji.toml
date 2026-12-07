@@ -11,6 +11,5 @@ enabled = false
 [[d1_databases]]
 binding = "TABIJI_DB"
 database_name = "tabiji-interest"
-# Replace only after production approval and D1 creation.
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "8b65dc76-d703-4cc2-8751-7799a7c9138b"
 migrations_dir = "migrations/tabiji"
