@@ -27,7 +27,7 @@ LEGACY_ROUTES = ("support/", "privacy/", "matanenote/")
 STANDALONE_PAGES = {"itsutsuki/privacy/index.html"}
 LOCALIZED_FIELDS = (
     "name", "summary", "features", "limits", "privacy", "problem", "audience",
-    "faq", "support_note", "os", "languages", "price", "support_url", "privacy_url",
+    "faq", "support_note", "os", "languages", "price_note", "support_url", "privacy_url",
 )
 FORBIDDEN = re.compile(
     r"Chiba\s*Apps|"
@@ -221,7 +221,7 @@ class Checker:
             self.expect(bool(re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", label)), f"{label}: invalid product id")
             self.expect(not FORBIDDEN.search(json.dumps(product, ensure_ascii=False)), f"{label}: unreleased or unrelated product content")
             self.expect(product.get("release_status") == "released", f"{label}: only verified released products belong in the catalog")
-            for key in ("store_name", "platform", "version", "category", "currency"):
+            for key in ("store_name", "platform", "version", "category"):
                 self.expect(populated(product.get(key)), f"{label}: missing {key}")
             try:
                 verified = date.fromisoformat(product["verified_date"])
@@ -259,10 +259,10 @@ class Checker:
                 for region, price in prices.items():
                     valid_price = isinstance(price, dict) and isinstance(price.get("price"), (int, float)) and not isinstance(price.get("price"), bool) and price["price"] >= 0
                     self.expect(valid_price and bool(re.fullmatch(r"[A-Z]{3}", price.get("currency", ""))), f"{label}: invalid regional price in {region}")
+                    self.expect(valid_price and populated(price.get("formattedPrice")), f"{label}: missing formatted price in {region}")
                     self.expect(available.get(region) is True, f"{label}: price for unverified region {region}")
             sources = product.get("source_urls", [])
             self.expect(isinstance(sources, list) and any(isinstance(source, str) and source.startswith("https://itunes.apple.com/lookup?") and match and f"id={match[1]}" in source for source in sources), f"{label}: public Apple verification source missing")
-            self.expect(isinstance(product.get("schema_price"), (float, int)) and not isinstance(product.get("schema_price"), bool) and product["schema_price"] >= 0, f"{label}: invalid schema_price")
             screenshots = product.get("screenshots", [])
             self.expect(isinstance(screenshots, list) and bool(screenshots), f"{label}: screenshots missing")
             for shot in screenshots:

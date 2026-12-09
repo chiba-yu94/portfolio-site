@@ -72,8 +72,8 @@
         "en": "Selected CSV files are processed locally. No network requests, accounts, advertising, analytics, or tracking."
       },
       "category": "DeveloperApplication",
-      "version": "1.0.1",
-      "verified_date": "2026-12-03",
+      "version": "1.0.2",
+      "verified_date": "2026-12-09",
       "release_status": "released",
       "availability": {
         "us": true,
@@ -166,12 +166,10 @@
         "ja": "日本語・英語",
         "en": "English & Japanese"
       },
-      "price": {
-        "ja": "¥2,500 · 買い切り",
-        "en": "$14.99 · one-time purchase"
+      "price_note": {
+        "ja": "買い切り",
+        "en": "one-time purchase"
       },
-      "schema_price": 14.99,
-      "currency": "USD",
       "icon": "assets/icons/csv-preflight.png",
       "screenshots": [
         {
@@ -284,8 +282,8 @@
         "en": "Local inspection with no network access, account, advertising, or analytics. Exported names and paths may themselves be confidential."
       },
       "category": "UtilitiesApplication",
-      "version": "1.0.1",
-      "verified_date": "2026-12-03",
+      "version": "1.0.2",
+      "verified_date": "2026-12-09",
       "release_status": "released",
       "availability": {
         "us": true,
@@ -378,12 +376,10 @@
         "ja": "日本語・英語",
         "en": "English & Japanese"
       },
-      "price": {
-        "ja": "¥1,500 · 買い切り",
-        "en": "$9.99 · one-time purchase"
+      "price_note": {
+        "ja": "買い切り",
+        "en": "one-time purchase"
       },
-      "schema_price": 9.99,
-      "currency": "USD",
       "icon": "assets/icons/file-transfer-preflight.png",
       "screenshots": [
         {
@@ -498,8 +494,8 @@
         "en": "Source code and file contents stay on your Mac. OSV lookup is off by default. When enabled, it sends the package ecosystem, name, version, and any required OSV pagination tokens. OSV sees the connection’s IP address."
       },
       "category": "DeveloperApplication",
-      "version": "1.0.1",
-      "verified_date": "2026-12-03",
+      "version": "1.0.2",
+      "verified_date": "2026-12-09",
       "release_status": "released",
       "availability": {
         "us": true,
@@ -578,12 +574,10 @@
         "ja": "日本語・英語",
         "en": "English & Japanese"
       },
-      "price": {
-        "ja": "¥4,000 · 買い切り",
-        "en": "$24.99 · one-time purchase"
+      "price_note": {
+        "ja": "買い切り",
+        "en": "one-time purchase"
       },
-      "schema_price": 24.99,
-      "currency": "USD",
       "icon": "assets/icons/release-preflight.png",
       "screenshots": [
         {
@@ -716,8 +710,8 @@
         "en": "Notes stay on the device and are not sent to a developer server. Purchases use Apple's payment system."
       },
       "category": "BusinessApplication",
-      "version": "1.1.0",
-      "verified_date": "2026-11-25",
+      "version": "1.1.1",
+      "verified_date": "2026-12-09",
       "release_status": "released",
       "availability": {
         "jp": true,
@@ -817,12 +811,10 @@
         "ja": "日本語・英語 · 日本、米国、英国、カナダ、オーストラリアで配信",
         "en": "Japanese and English · Available in Japan, the U.S., the U.K., Canada, and Australia"
       },
-      "price": {
-        "ja": "無料 · Proはアプリ内課金",
-        "en": "Free · optional Pro subscription"
+      "price_note": {
+        "ja": "Proはアプリ内課金",
+        "en": "optional Pro subscription"
       },
-      "schema_price": 0.0,
-      "currency": "JPY",
       "icon": "assets/icons/matanenote-pixel.png",
       "screenshots": [
         {
@@ -978,8 +970,8 @@
         "en": "Observation records stay on the device. Camera images and raw codes are not stored or sent. No accounts, ads, analytics SDKs, or developer cloud. Selected creature details transfer to the paired Watch."
       },
       "category": "GameApplication",
-      "version": "1.0",
-      "verified_date": "2026-10-26",
+      "version": "1.0.1",
+      "verified_date": "2026-12-09",
       "release_status": "released",
       "availability": {
         "us": false,
@@ -1053,12 +1045,10 @@
         "ja": "言語のストア記載なし · 日本で配信",
         "en": "Languages not listed · Japan storefront"
       },
-      "price": {
-        "ja": "無料 · 広告・アプリ内課金なし",
-        "en": "Free · no ads or in-app purchases"
+      "price_note": {
+        "ja": "広告・アプリ内課金なし",
+        "en": "no ads or in-app purchases"
       },
-      "schema_price": 0.0,
-      "currency": "JPY",
       "icon": "assets/icons/signals.jpg",
       "screenshots": [
         {
